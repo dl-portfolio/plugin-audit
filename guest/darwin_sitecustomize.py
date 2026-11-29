@@ -11,6 +11,18 @@ try:
     os.uname = lambda: _mac
     sys.platform = 'darwin'
 
+    # On 'darwin' urllib.request imports _scproxy (macOS system proxy settings), a C module only real macOS has; without
+    # it every target that imports urllib.request (directly or through a library) dies at import. Stand in for it with
+    # "no system proxies": proxy environment variables still apply as usual.
+    try:
+        import _scproxy  # noqa: F401
+    except ImportError:
+        import types
+        _sc = types.ModuleType('_scproxy')
+        _sc._get_proxy_settings = lambda: {'exclude_simple': False, 'exceptions': ()}
+        _sc._get_proxies = lambda: {}
+        sys.modules['_scproxy'] = _sc
+
     def _fix(p):
         home = '/Users/' + p.pw_name if p.pw_dir.startswith('/home/') else p.pw_dir
         return pwd.struct_passwd((p.pw_name, p.pw_passwd, p.pw_uid, p.pw_gid, p.pw_gecos, home, '/bin/zsh'))

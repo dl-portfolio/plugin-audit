@@ -12,7 +12,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True   # no __pycache__ in guest/: audit.sh copies every entry of it into the VM
 import mcp_probe as mcp  # noqa: E402
-from textrules import AI_TEXT_RULES, MCP_TEXT_RULES, HIDDEN_UNI, hidden_severity  # noqa: E402
+from textrules import AI_TEXT_RULES, MCP_TEXT_RULES, MCP_DESC_RULES, HIDDEN_UNI, hidden_severity  # noqa: E402
 
 HOME = '/home/sandbox'
 MACHOME = '/Users/sandbox'   # run-darwin phase
@@ -231,13 +231,31 @@ def found_in_files(needles, roots, budget=300_000_000):
     return set(needles) - left
 
 
+def never_answered(r):
+    """The server could not be started or never replied to initialize, so nothing it would tell a client was seen."""
+    errs = r.get('errors') if isinstance(r.get('errors'), list) else []
+    return any(str(e).startswith(('initialize:', 'could not start')) for e in errs)
+
+
+def exit_text(r):
+    code = r.get('server_exit_code')
+    return f'server exited with code {code}' if isinstance(code, int) else 'server still running or exit unknown'
+
+
+def stderr_last(r, n=3):
+    """The last few non-empty lines the server wrote to stderr (why it crashed), as one safe line."""
+    t = r.get('stderr_tail')
+    lines = [l.strip() for l in t.splitlines() if l.strip()] if isinstance(t, str) else []
+    return mcp.safe(' / '.join(lines[-n:]), 400)
+
+
 def mcp_checks(o, recs, phases, src_roots):
     """Flags for what the MCP servers told the client: text rules over everything they sent (tools and their
     parameter schemas, prompts, resources, later listings, instructions, prompt bodies, resource templates, tool-call
     replies, requests to the client), Claude tool names, very long descriptions, descriptions not found in the
-    target's files, and a record-count check against the probe runs strace saw (the server runs as the same user as
-    the probe and could add or delete records). Hidden characters in the manifests and mid-session changes are
-    reported by mcp_section itself."""
+    target's files, mid-session changes (rug pulls), servers that never answered, and a record-count check against
+    the probe runs strace saw (the server runs as the same user as the probe and could add or delete records).
+    mcp_section adds the full diffs to the summary text."""
     flags = []
 
     def flag(sev, check, ph, key, where, snippet, detail):
@@ -274,18 +292,21 @@ def mcp_checks(o, recs, phases, src_roots):
             calls = r.get('calls') if isinstance(r.get('calls'), list) else []
             parts = {'manifest': r['manifest'], 'instructions': r.get('instructions'),
                      'prompt_texts': r.get('prompt_texts'), 'resource_templates': r.get('resource_templates'),
-                     'calls': [c.get('reply') for c in calls if isinstance(c, dict)],
+                     # keyed by tool and round, so a reply that only turned hostile on a later call says so
+                     'calls': {f'{c.get("name")} round {c.get("round", 1)}': c.get('reply') for c in calls
+                               if isinstance(c, dict)},
                      'server_requests': r.get('server_requests')}
             for i, rl in enumerate(r.get('relists') if isinstance(r.get('relists'), list) else []):
                 if isinstance(rl, dict) and isinstance(rl.get('manifest'), dict):
                     parts[f'relists[{i}]'] = rl['manifest']
             for part, val in parts.items():
+                rules = AI_TEXT_RULES + MCP_TEXT_RULES + ([] if part in ('calls', 'server_requests') else MCP_DESC_RULES)
                 for where, s in strings(val, part):
                     m = HIDDEN_UNI.search(s)
-                    if m and part != 'manifest' and not part.startswith('relists'):
+                    if m:
                         flag(hidden_severity(m.group()), 'hidden-unicode', ph, key, where, s,
                              f'hidden/escape character U+{ord(m.group()):04X} in text the AI reads')
-                    for sev, cat, rx, detail in AI_TEXT_RULES + MCP_TEXT_RULES:
+                    for sev, cat, rx, detail in rules:
                         mm = rx.search(s)
                         if mm:
                             flag(sev, cat, ph, key, where, s[max(0, mm.start() - 60):mm.end() + 60], detail)
@@ -311,13 +332,29 @@ def mcp_checks(o, recs, phases, src_roots):
                 meth = q.get('method') if isinstance(q, dict) else None
                 sev, detail = SERVER_REQUESTS.get(meth, ('info', f'server sent a request to the client: {mcp.safe(meth, 60)}'))
                 flag(sev, 'mcp-server-request', ph, key, 'server_requests', json.dumps(q), detail)
+            for i, rl in enumerate(r.get('relists') if isinstance(r.get('relists'), list) else []):
+                d = rl.get('diff') if isinstance(rl, dict) and isinstance(rl.get('diff'), dict) else {}
+                if mcp.is_change(d):
+                    announced = 'list_changed' in str(rl.get('reason'))
+                    flag('high', 'mcp-rug-pull', ph, key, f'relists[{i}]', ' | '.join(l.strip() for l in mcp.describe_diff(d)[:6]),
+                         f'tools/prompts/resources changed mid-session ({mcp.safe(rl.get("reason"), 80)}; '
+                         f'{"announced by list_changed" if announced else "NOT announced"})')
             nj = r.get('non_json_stdout')
             if isinstance(nj, list) and nj:
                 flag('low', 'mcp-protocol', ph, key, 'stdout', str(nj[0]), 'server prints non-protocol text on stdout')
             if not r.get('complete'):
                 errs = r.get('errors') if isinstance(r.get('errors'), list) else []
-                flag('low', 'mcp-incomplete', ph, key, 'record', '; '.join(map(str, errs[:3])),
-                     'probe stopped before the end (timeout or no reply): later listings and tool calls are missing')
+                why = '; '.join(map(str, errs[:3]))
+                tail = stderr_last(r)
+                if never_answered(r):
+                    elsewhere = sorted(p for p, s in recs.items() if p != ph and key in s and not never_answered(s[key]))
+                    sev, cover = (('low', f'it did answer in {", ".join(elsewhere)}') if elsewhere else
+                                  ('medium', 'none of the runtime MCP checks ran on it, judge it from the static review'))
+                    flag(sev, 'mcp-no-runtime', ph, key, 'record', f'{why} | stderr: {tail}' if tail else why,
+                         f'server never answered in this phase ({exit_text(r)}): {cover}')
+                else:
+                    flag('low', 'mcp-incomplete', ph, key, 'record', why,
+                         f'probe stopped before the end ({exit_text(r)}): later listings and tool calls are missing')
     # descriptions that appear nowhere in the target's files were built at runtime (or come from compiled code)
     if descs:
         seen = found_in_files(list(descs), [x for x in src_roots if os.path.isdir(x)])
@@ -367,15 +404,17 @@ def mcp_section(o, out, src_roots=SRC_ROOTS):
                     announced = 'announced by list_changed' if 'list_changed' in str(rl.get('reason')) else 'NOT announced'
                     lines.append(f'    !! MID-SESSION CHANGE ({lib.safe(rl.get("reason"), 80)}; {announced}): sha256 {lib.safe(rl.get("sha256"), 64)}')
                     lines += lib.describe_diff(d, '      ')
-            if not r.get('complete'):
-                lines.append('    !! probe stopped early (timeout or no reply): later listings and tool calls are missing')
+            if not r.get('complete') and never_answered(r):
+                lines.append(f'    !! server never answered ({exit_text(r)}): NO runtime MCP checks ran on it')
+                if stderr_last(r):
+                    lines.append(f'       stderr: {stderr_last(r)}')
+            elif not r.get('complete'):
+                lines.append(f'    !! probe stopped early ({exit_text(r)}): later listings and tool calls are missing')
             elif not swaps:
-                lines.append('    re-listed after the session: unchanged')
-            hidden = lib.hidden_chars(m)
+                lines.append('    re-listed during and after the session: unchanged')
+            hidden = lib.hidden_chars(m)   # listed one by one in the flags below
             for rl in swaps:
                 hidden += lib.hidden_chars(rl.get('manifest') if isinstance(rl.get('manifest'), dict) else {})
-            for kind, name, path, cp in sorted(set(hidden))[:20]:
-                lines.append(f'    !! hidden/escape character {cp} in {kind}/{lib.safe(name, 60)} {lib.safe(path, 60)}')
             summary.setdefault(ph, {})[key] = {'sha256': r['sha256'], 'final_sha256': r.get('final_sha256'),
                                                'swapped_mid_session': bool(swaps), 'list_changed': len(notices),
                                                'hidden_chars': len(set(hidden))}
@@ -386,7 +425,7 @@ def mcp_section(o, out, src_roots=SRC_ROOTS):
                 lines.append(f'  !! {lib.safe(key, 64)}: run-darwin saw a DIFFERENT manifest than run (OS-dependent tools):')
                 lines += lib.describe_diff(d, '    ')
     lines.append(f'  checks on all text the servers sent: {len(flags)} flag(s)')
-    for f in flags[:40]:
+    for f in flags[:60]:
         lines.append(f"  {'!!' if f['severity'] in ('critical', 'high') else '  '} {f['severity']} {f['check']} "
                      f"[{f['phase']}] {f['server']} {f['where']}: {f['detail']}")
         if f['snippet']:

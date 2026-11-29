@@ -99,7 +99,7 @@ A scenario is two short shell scripts that run inside the VM as an unprivileged 
 | Script | Plays the part of a user who… | Example |
 |---|---|---|
 | `install.sh` | installs the tool the way its README says | `npm ci`, `npx skills add <local copy>`, `uv pip install -e .` |
-| `run.sh` | uses it on harmless sample input | runs its CLI on a sample file, starts its MCP server and calls each tool, fires its Claude hooks |
+| `run.sh` | uses it on harmless sample input | runs its CLI on a sample file, starts its MCP server and calls each tool 5 times, fires its Claude hooks |
 
 Where scenarios come from:
 
@@ -157,7 +157,7 @@ What a malicious extension could try, mapped to [MITRE ATT&CK](https://attack.mi
 | Obfuscated payloads | T1027 | — | Static rules for decoded execution, large base64 blobs; five scanners | — |
 | Skill or tool text that steers the agent | — | AML.T0051.001, AML.T0080, AML.T0053 · LLM01, LLM06, ASI01, ASI02, ASI06 | Static injection rules; reviewer reads every SKILL.md; agent-steering is a finding | Prompt-only skills never execute ([#5](https://github.com/dl-portfolio/plugin-audit/issues/5)) |
 | Injection aimed at the reviewer or scenario writer | — | AML.T0051.001 · LLM01 | LLMs confined to `work/<id>/`: no shell/network, no reads elsewhere, output-only writes; secrets/host-path check before publishing; planted text is reported | A fooled reviewer can misjudge severity |
-| Rug pull after review | — | AML.T0109 · ASI04 | Verdict pinned to a commit; unpinned installs flagged; each MCP server's tool manifest saved with its sha256, re-listed after the tool calls and on `list_changed`, and diffed against the previous audit | Re-audit before every update; a server can still change after the audit |
+| Rug pull after review | — | AML.T0109 · ASI04 | Verdict pinned to a commit; unpinned installs flagged; each MCP server's tool manifest saved with its sha256, re-listed after every round of tool calls (5 rounds, so a swap at the Nth call shows) and on `list_changed`, and diffed against the previous audit | Re-audit before every update; a server can still change after the audit |
 | Compromised scanner or toolchain | T1195.001 | LLM03 | Vetted, pinned by version + sha256 (scanner archives and semgrep's dependencies included), ≥ 2 weeks old, run without network; killed before export | The OSV database is a live feed by design |
 | Attack on the host through the pipeline (archives, symlinks, git) | — | — | Unpacked inside the VM; exported from a folder only root can write, after scanners are killed; symlinks stripped in the VM and again on the host; git never parses the target on the host; target and ref validated and quoted before reaching the VM's root shell | — |
 
@@ -349,7 +349,7 @@ The **ID** is `<name>-<first 7 chars of the commit>`. A verdict is valid for tha
 | `scenario/install.sh`, `run.sh`, `notes.txt` | Tailored or hand-written scenario (runs after the baseline) |
 | `report.md`, `index-row.md`, `report.json` | Reviewer output before `host/publish_report.py` checks it and writes `reports/<id>.md`, `.json` and `.sarif` |
 | `dynamic/dynamic-summary.txt` | What happened at runtime, per phase; logs alongside |
-| `dynamic/mcp/<phase>/<server>.json` | Each probed MCP server's manifest (tools, prompts, resources) as canonical JSON with its sha256, re-listings and `list_changed` notices, plus everything else it sent, untruncated (instructions, prompt bodies, tool-call replies, requests to the client; saved even if the probe is stopped); `dynamic/mcp-diff.json` diffs it against the previous audit of the same target |
+| `dynamic/mcp/<phase>/<server>.json` | Each probed MCP server's manifest (tools, prompts, resources) as canonical JSON with its sha256, re-listings and `list_changed` notices, plus everything else it sent, untruncated (instructions, prompt bodies, tool-call replies, requests to the client; saved even if the probe is stopped, with the exit code and stderr tail of a server that died); `dynamic/mcp-diff.json` diffs it against the previous audit of the same target |
 | `mcp-previous/` | The manifests of the previous `audit.sh run` of this audit (baseline for the diff) |
 
 To change the scenario: edit `work/<id>/scenario/*.sh`, then `./audit.sh run <id>` (after `./audit.sh new`, which keeps

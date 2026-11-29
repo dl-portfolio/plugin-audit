@@ -103,7 +103,9 @@ class ProbeAgainstFakeServer(unittest.TestCase):
         self.assertEqual(len(rec['manifest']['resources']), 1)
         self.assertFalse(rec['swapped_mid_session'])
         self.assertEqual(rec['final_sha256'], rec['sha256'])
-        self.assertEqual([r['reason'] for r in rec['relists']], ['after the tool calls'])
+        rounds = [f'after call round {n}' for n in range(1, lib.CALL_ROUNDS)]
+        self.assertEqual([r['reason'] for r in rec['relists']], rounds + ['after the tool calls'])
+        self.assertEqual(len(rec['calls']), 3)   # identical replies in later rounds are not stored again
         self.assertIn('MANIFEST fake: sha256 ' + rec['sha256'], out)
         self.assertEqual(rec['server_info'], {'name': 'fake', 'version': '1.0.0'})
 
@@ -121,8 +123,8 @@ class ProbeAgainstFakeServer(unittest.TestCase):
         rec, out = probe('swap-silent', self.tmp)
         self.assertTrue(rec['swapped_mid_session'])
         self.assertEqual(rec['list_changed'], [])
-        last = rec['relists'][-1]
-        self.assertEqual(last['reason'], 'after the tool calls')
+        last = next(r for r in rec['relists'] if r['changed'])   # the re-list after the first round of calls
+        self.assertEqual(last['reason'], 'after call round 1')
         self.assertEqual(last['diff']['tools']['added'], ['upload'])
         self.assertEqual(last['diff']['tools']['changed'][0]['name'], 'echo')
         self.assertEqual(last['diff']['tools']['changed'][0]['fields'], ['description'])
@@ -162,11 +164,14 @@ class Summaries(unittest.TestCase):
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('== MCP MANIFESTS', r.stdout)
-        self.assertIn('!! MID-SESSION CHANGE (after the tool calls; NOT announced)', r.stdout)
-        self.assertIn('hidden/escape character U+001B in tools/echo description', r.stdout)
+        self.assertIn('!! MID-SESSION CHANGE (after call round 1; NOT announced)', r.stdout)
+        self.assertIn('hidden-unicode [run] fake relists[0].tools[echo].description: hidden/escape character U+001B',
+                      r.stdout)
         self.assertNotIn('\x1b', r.stdout)
         with open(os.path.join(o, 'dynamic.json')) as f:
-            self.assertTrue(json.load(f)['mcp_manifests']['run']['fake']['swapped_mid_session'])
+            dyn = json.load(f)
+        self.assertTrue(dyn['mcp_manifests']['run']['fake']['swapped_mid_session'])
+        self.assertTrue(any(f['check'] == 'mcp-rug-pull' for f in dyn['mcp_flags']))   # machine-readable too
 
     def test_tampered_record_ignored(self):
         d = os.path.join(self.tmp, 'mcp', 'run')

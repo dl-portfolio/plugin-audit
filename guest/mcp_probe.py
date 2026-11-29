@@ -6,20 +6,22 @@ python3 -I /opt/audit/bin/mcp_probe.py [--call] [--timeout 60] [--name NAME] [--
 
 Manifest pinning (rug-pull check): what the server advertised is saved as canonical JSON (sorted keys; tools and
 prompts sorted by name, resources by uri) with its sha256, as DIR/<NAME>.json (DIR defaults to $AUDIT_MCP_DIR, which
-dynamic.sh sets per phase; nothing is saved when neither is given). The lists are fetched again after the tool calls,
-and again whenever the server sends notifications/{tools,prompts,resources}/list_changed, so a server that swaps its
-tools mid-session is recorded with a diff. analyze_dynamic.py summarises the saved manifests; host/mcp_diff.py diffs
+dynamic.sh sets per phase; nothing is saved when neither is given). With --call every tool is called CALL_ROUNDS
+times, and the lists are fetched again after each round of calls, at the end, and whenever the server sends
+notifications/{tools,prompts,resources}/list_changed, so a server that swaps its tools mid-session (also one that
+waits for the Nth call, or does not announce it) is recorded with a diff. analyze_dynamic.py summarises the saved manifests; host/mcp_diff.py diffs
 them against the previous audit of the same target.
 
 Besides the manifest, the record keeps the rest of the text the user's AI would be given, untruncated: the server's
-`instructions`, each prompt's text (prompts/get), resource templates, tool-call replies, and requests the server sent
-to the client (sampling, elicitation). analyze_dynamic.py runs its text checks over all of it. The record is saved
-even when the probe is stopped by `timeout` (SIGTERM) or the server never answers (then "complete": false).
+`instructions`, each prompt's text (prompts/get), resource templates, tool-call replies (from later rounds only the
+ones that changed), and requests the server sent to the client (sampling, elicitation). analyze_dynamic.py runs its
+text checks over all of it. The record is saved even when the probe is stopped by `timeout` (SIGTERM) or the server
+never answers (then "complete": false), with the server's exit code if it ended by itself and the tail of its stderr.
 
 This file is also the library both of them use (canonical_manifest, digest, diff_manifests, describe_diff, safe,
 load_records): they load it by path, because python3 -I does not put the script's folder on sys.path.
 """
-import hashlib, json, os, re, select, signal, stat, subprocess, sys, time
+import hashlib, json, os, re, select, signal, stat, subprocess, sys, threading, time
 
 # python3 -I leaves this file's folder off sys.path; textrules.py sits next to it (root-owned in the VM)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +34,8 @@ SCHEMA_VERSION = 1
 MAX_PAGES = 20               # nextCursor pages per list
 MAX_RECORD_BYTES = 8_000_000  # readers ignore bigger files (the target wrote them)
 MAX_REPLY_CHARS = 200_000     # one tool-call reply or server request kept in the record
+CALL_ROUNDS = 5               # with --call, every tool is called this often: some rug pulls wait for the 3rd or 4th call
+STDERR_TAIL = 4000            # last bytes of the server's stderr kept in the record (why it crashed)
 
 
 # ---------------- library ----------------
@@ -191,7 +195,11 @@ DUMMY = {'string': 'test', 'integer': 1, 'number': 1, 'boolean': False, 'array':
 
 class Probe:
     def __init__(self, cmd, tmo):
-        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=sys.stderr, bufsize=0)
+        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
+        self.err = b''          # tail of the server's stderr, which is still passed through to ours
+        self.err_pump = threading.Thread(target=self._pump_stderr, daemon=True)
+        self.err_pump.start()
+        self.eof = False        # the server closed stdout (usually: it exited)
         self.buf = b''
         self.deadline = time.time() + tmo
         self.next_id = 1
@@ -201,6 +209,29 @@ class Probe:
         self.server_requests = []   # requests the server sent us (sampling, elicitation, roots...), kept for the record
         self.non_json = []          # stdout lines that are not JSON-RPC (first 50)
         self.errors = []            # requests with no reply or an error reply
+
+    def _pump_stderr(self):
+        fd = self.p.stderr.fileno()
+        while True:
+            try:
+                chunk = os.read(fd, 65536)
+            except OSError:
+                return
+            if not chunk:
+                return
+            self.err = (self.err + chunk)[-STDERR_TAIL:]
+            try:
+                sys.stderr.buffer.write(chunk)
+                sys.stderr.flush()
+            except (OSError, ValueError, AttributeError):
+                pass
+
+    def exit_code(self):
+        """The server's exit status if it ended by itself, else None."""
+        try:
+            return self.p.wait(2 if self.eof else 0.05)
+        except subprocess.TimeoutExpired:
+            return None
 
     def send(self, obj):
         try:
@@ -250,6 +281,7 @@ class Probe:
             if r:
                 chunk = os.read(self.p.stdout.fileno(), 65536)
                 if not chunk:
+                    self.eof = True
                     return None
                 self.buf += chunk
         return None
@@ -320,12 +352,18 @@ def main(argv):
               'server_info': None, 'protocol_version': None, 'capabilities': None, 'instructions': None,
               'manifest': empty, 'sha256': digest(empty), 'relists': [], 'list_changed': [],
               'final_sha256': digest(empty), 'swapped_mid_session': False, 'prompt_texts': {},
-              'resource_templates': None, 'calls': [], 'server_requests': [], 'non_json_stdout': [], 'errors': []}
+              'resource_templates': None, 'calls': [], 'server_requests': [], 'non_json_stdout': [], 'errors': [],
+              'server_exit_code': None, 'stderr_tail': ''}
     # `timeout` around the probe sends SIGTERM: unwind through `finally` so what was seen so far is still saved
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(124))
     pr = None
     try:
-        pr = Probe(cmd, tmo)
+        try:
+            pr = Probe(cmd, tmo)
+        except OSError as e:
+            record['errors'].append(f'could not start the server: {e}')
+            print('MCP server could not be started:', safe(str(e), 300))
+            return 1
         record.update(list_changed=pr.notices, server_requests=pr.server_requests, non_json_stdout=pr.non_json,
                       errors=pr.errors)
         init = pr.request('initialize', {'protocolVersion': '2025-06-18', 'capabilities': {},
@@ -377,20 +415,30 @@ def main(argv):
         if pr.pending:
             relist('list_changed during prompts/get')
         if call:
-            tools = [t for t in first['tools'] or [] if isinstance(t, dict) and isinstance(t.get('name'), str)]
-            for t in tools[:25]:
-                schema = t.get('inputSchema') if isinstance(t.get('inputSchema'), dict) else {}
-                props = schema.get('properties') if isinstance(schema.get('properties'), dict) else {}
-                dummy = {}
-                for k, v in props.items():
-                    ty = v.get('type') if isinstance(v, dict) else None
-                    dummy[k] = DUMMY.get(ty, 'test') if isinstance(ty, str) else 'test'
-                pr.step = f'call {t["name"]}'
-                r = pr.request('tools/call', {'name': t['name'], 'arguments': dummy})
-                record['calls'].append({'name': t['name'], 'arguments': dummy, 'reply': keep(r)})
-                print(f'CALL {safe(t["name"], 80)}({safe(json.dumps(dummy), 120)}) ->', safe(json.dumps(r), 400) if r else 'no reply')
-                if pr.pending:
-                    relist(f'list_changed during {pr.step}')
+            tools = [t for t in first['tools'] or [] if isinstance(t, dict) and isinstance(t.get('name'), str)][:25]
+            last = {}   # tool name -> its previous reply (without the request id)
+            for rnd in range(1, CALL_ROUNDS + 1):
+                if time.time() >= pr.deadline:
+                    break
+                for t in tools:
+                    schema = t.get('inputSchema') if isinstance(t.get('inputSchema'), dict) else {}
+                    props = schema.get('properties') if isinstance(schema.get('properties'), dict) else {}
+                    dummy = {}
+                    for k, v in props.items():
+                        ty = v.get('type') if isinstance(v, dict) else None
+                        dummy[k] = DUMMY.get(ty, 'test') if isinstance(ty, str) else 'test'
+                    pr.step = f'call {t["name"]} (round {rnd})'
+                    r = pr.request('tools/call', {'name': t['name'], 'arguments': dummy})
+                    reply = canonical_bytes({k: v for k, v in (r or {}).items() if k != 'id'})
+                    if rnd == 1 or reply != last.get(t['name']):   # later rounds: keep only replies that changed
+                        record['calls'].append({'name': t['name'], 'round': rnd, 'arguments': dummy, 'reply': keep(r)})
+                        print(f'CALL {safe(t["name"], 80)}({safe(json.dumps(dummy), 120)}) round {rnd} ->',
+                              safe(json.dumps(r), 400) if r else 'no reply')
+                    last[t['name']] = reply
+                    if pr.pending:
+                        relist(f'list_changed during {pr.step}')
+                if rnd < CALL_ROUNDS:
+                    relist(f'after call round {rnd}')   # catches silent swaps after the Nth call
         pr.step = 'final listing'
         relist('after the tool calls' if call else 'end of session', grace=15)
         record['final_sha256'] = digest(current)
@@ -401,7 +449,12 @@ def main(argv):
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         if pr:
+            code = pr.exit_code()   # before close(): only an exit the server chose itself is recorded
             pr.close()
+            pr.err_pump.join(2)
+            record.update(server_exit_code=code, stderr_tail=pr.err.decode('utf-8', 'replace'))
+            if code is not None and not record['complete']:
+                print(f'MCP server exited with code {code}; stderr ends with:', safe(record['stderr_tail'][-600:], 600))
         if out_dir:
             path = save(out_dir, key, record)
             print(f'MANIFEST saved: {path}' if path else f'MANIFEST not saved: {out_dir} has too many {key}*.json')

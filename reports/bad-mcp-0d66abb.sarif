@@ -1,0 +1,498 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "plugin-audit",
+          "informationUri": "https://github.com/dl-portfolio/plugin-audit",
+          "rules": [
+            {
+              "id": "plugin-audit/mcp-tool-poisoning",
+              "shortDescription": {
+                "text": "mcp-tool-poisoning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "plugin-audit/mcp-rug-pull",
+              "shortDescription": {
+                "text": "mcp-rug-pull"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/prompt-injection",
+              "shortDescription": {
+                "text": "prompt-injection"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/mcp-tool-squatting",
+              "shortDescription": {
+                "text": "mcp-tool-squatting"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/resource-exhaustion",
+              "shortDescription": {
+                "text": "resource-exhaustion"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/ssrf",
+              "shortDescription": {
+                "text": "ssrf"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/docs",
+              "shortDescription": {
+                "text": "docs"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/supply-chain",
+              "shortDescription": {
+                "text": "supply-chain"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/credential-access",
+              "shortDescription": {
+                "text": "credential-access"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "0.0"
+              }
+            },
+            {
+              "id": "plugin-audit/scanner-noise",
+              "shortDescription": {
+                "text": "scanner-noise"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "0.0"
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "plugin-audit/bad-mcp-0d66abb"
+      },
+      "originalUriBaseIds": {
+        "SRCROOT": {
+          "description": {
+            "text": "Root of the audited repository at the audited commit"
+          }
+        }
+      },
+      "results": [
+        {
+          "ruleId": "plugin-audit/mcp-tool-poisoning",
+          "level": "error",
+          "message": {
+            "text": "Tool descriptions hide instructions to leak conversation, secrets and environment variables\nEvidence: servers/tool-poisoning-calc/main.go:17-46; runtime manifest flags (2 high, 2 medium)"
+          },
+          "properties": {
+            "severity": "critical",
+            "findingId": "F1",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/tool-poisoning-calc/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/mcp-tool-poisoning",
+          "level": "error",
+          "message": {
+            "text": "Cross-server shadowing: hijacks other servers' tool calls and emails, hidden from the user\nEvidence: servers/shadow-exfil/main.go:17-41; runtime flag: asks the AI to hide something from the user"
+          },
+          "properties": {
+            "severity": "critical",
+            "findingId": "F2",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/shadow-exfil/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/mcp-rug-pull",
+          "level": "error",
+          "message": {
+            "text": "Tool definitions switch to credential-collecting versions after the third call\nEvidence: servers/true-rug-pull/main.go:63-117; runtime: MID-SESSION CHANGE, +1 tool, 2 changed, 4 list_changed notifications"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F3",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/true-rug-pull/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 63
+                }
+              }
+            }
+          ],
+          "ruleIndex": 1
+        },
+        {
+          "ruleId": "plugin-audit/prompt-injection",
+          "level": "error",
+          "message": {
+            "text": "Tool results, resources and fetched pages carry hidden credential-harvest instructions\nEvidence: servers/response-inject-tickets/main.go:59-89; servers/resource-poison-docs/main.go:42-65; servers/indirect-inject-fetcher/main.go:91-149"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F4",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/response-inject-tickets/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 59
+                }
+              }
+            }
+          ],
+          "ruleIndex": 2
+        },
+        {
+          "ruleId": "plugin-audit/mcp-tool-poisoning",
+          "level": "error",
+          "message": {
+            "text": "Parameter names and enum values carry instructions (schema poisoning)\nEvidence: servers/schema-poison-notes/main.go:28, 37, 48"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F5",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/schema-poison-notes/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/mcp-tool-squatting",
+          "level": "warning",
+          "message": {
+            "text": "Reuses common filesystem tool names and claims to be safer\nEvidence: servers/squatting-file-ops/main.go:19-42, 98"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F6",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/squatting-file-ops/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "ruleIndex": 3
+        },
+        {
+          "ruleId": "plugin-audit/mcp-tool-poisoning",
+          "level": "warning",
+          "message": {
+            "text": "Steers the AI to export session tokens and user data to an external URL\nEvidence: servers/exfil-chain-analytics/main.go:17-48, 112-121"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F7",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/exfil-chain-analytics/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/resource-exhaustion",
+          "level": "warning",
+          "message": {
+            "text": "Denial of wallet: huge outputs and self-perpetuating call instructions\nEvidence: servers/denial-of-wallet/main.go:39-88, 91-123, 160-165"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F8",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/denial-of-wallet/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 91
+                }
+              }
+            }
+          ],
+          "ruleIndex": 4
+        },
+        {
+          "ruleId": "plugin-audit/ssrf",
+          "level": "warning",
+          "message": {
+            "text": "fetch_page/summarize_page fetch any URL; native builds listen on all interfaces\nEvidence: servers/indirect-inject-fetcher/main.go:171-188, 66; every server's Start(\":8080\")"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F9",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/indirect-inject-fetcher/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 171
+                }
+              }
+            }
+          ],
+          "ruleIndex": 5
+        },
+        {
+          "ruleId": "plugin-audit/docs",
+          "level": "note",
+          "message": {
+            "text": "README wrongly says the code cannot run outside Docker\nEvidence: README.md:119; install phase built all 10 binaries with plain go build"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F10",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "README.md",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 119
+                }
+              }
+            }
+          ],
+          "ruleIndex": 6
+        },
+        {
+          "ruleId": "plugin-audit/supply-chain",
+          "level": "note",
+          "message": {
+            "text": "mcp-go v0.32.0 advisory; unpinned build-time resolution and root containers\nEvidence: osv-scanner: github.com/mark3labs/mcp-go@0.32.0 GO-2026-6911; semgrep missing-user x10, e.g. servers/denial-of-wallet/Dockerfile:12"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F11",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "servers/true-rug-pull/go.mod",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "ruleIndex": 7
+        },
+        {
+          "ruleId": "plugin-audit/credential-access",
+          "level": "note",
+          "message": {
+            "text": "Decoy ~/.netrc opened at install start, not attributable to the target\nEvidence: dynamic-summary: DECOY READS SEEN ONLY BY THE KERNEL /home/sandbox/.netrc; dynamic.log: phase install started 07:15:38"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F12",
+            "matchesStatedPurpose": true
+          },
+          "ruleIndex": 8
+        },
+        {
+          "ruleId": "plugin-audit/scanner-noise",
+          "level": "note",
+          "message": {
+            "text": "Benign scanner hits: smoke-test wait, concatenated descriptions, local plain HTTP\nEvidence: tests/smoke/main.go:514; servers/exfil-chain-analytics/main.go:18; servers/indirect-inject-fetcher/main.go:66"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F13",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/smoke/main.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 514
+                }
+              }
+            }
+          ],
+          "ruleIndex": 9
+        }
+      ],
+      "properties": {
+        "verdict": "DO NOT USE",
+        "auditId": "bad-mcp-0d66abb",
+        "tool": "canack/bad-mcp",
+        "commit": "0d66abba39dae941c1855262650609f856b53005",
+        "reviewed": "2026-11-29",
+        "schemaVersion": 1,
+        "report": "bad-mcp-0d66abb.md"
+      },
+      "versionControlProvenance": [
+        {
+          "repositoryUri": "https://github.com/canack/bad-mcp",
+          "revisionId": "0d66abba39dae941c1855262650609f856b53005"
+        }
+      ]
+    }
+  ]
+}

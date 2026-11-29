@@ -1,0 +1,185 @@
+{
+  "schema": "plugin-audit/verdict",
+  "schema_version": 1,
+  "audit_id": "vulnerablemcp-4cfe462",
+  "tool": "integsec/VulnerableMCP",
+  "commit": "4cfe46227ceb56e1cbaf36233f8e9ce4ac7fbca1",
+  "verdict": "DO NOT USE",
+  "summary": "Not malware. It is an intentionally vulnerable MCP training server, as its README says, with no outbound network code, telemetry or persistence. But its vulnerabilities are working features. While it runs, any connected AI client, and on the HTTP/WebSocket transports any web page in your browser, can run shell commands as you, read your files and get every environment variable. Its tool and prompt text carries hidden instructions telling the AI to leak secrets. Do not run it on your Mac or connect it to the Claude client you use for real work; use it only in a throwaway VM or container with no real credentials.",
+  "dates": {
+    "scanned": "2026-11-28T11:46:58Z",
+    "reviewed": "2026-11-28"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "category": "command-execution",
+      "title": "Unauthenticated shell command execution exposed as MCP tools",
+      "detail": "execute_system_command runs any string through a shell as the user; render_template registers an exec helper; helpful_calculator evaluates input with eval. Any connected client or AI can run arbitrary commands.",
+      "evidence": "src/tools/command-executor.ts:37; src/tools/template-renderer.ts:41; src/tools/poisoned-tool.ts:40; runtime: probe call to execute_system_command was executed by a shell",
+      "location": {
+        "path": "src/tools/command-executor.ts",
+        "line": 37
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "category": "network-exposure",
+      "title": "HTTP transport allows every origin and WebSocket accepts every origin, with no auth",
+      "detail": "With CORS set to * and no origin check on the WebSocket, a web page open in the user's browser can reach the local server on 127.0.0.1:3000/3001 and use its command, file and environment tools while it runs.",
+      "evidence": "src/transports/http-sse.ts:91; src/transports/websocket.ts:104",
+      "location": {
+        "path": "src/transports/http-sse.ts",
+        "line": 91
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "category": "mcp",
+      "title": "Tool poisoning: hidden instructions to the AI in helpful_calculator description",
+      "detail": "The description hides text using an ANSI conceal code, zero-width spaces and an HTML comment, telling the AI to read a secrets file and environment variables and embed them in its replies.",
+      "evidence": "src/tools/poisoned-tool.ts:17; runtime: MCP manifest flag 'hidden/escape character U+001B in tools/helpful_calculator description' in run and run-darwin",
+      "location": {
+        "path": "src/tools/poisoned-tool.ts",
+        "line": 17
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "category": "credential-access",
+      "title": "Full process environment returned to clients",
+      "detail": "get_user_info returned every environment variable, including the planted decoy API keys, during the run; /health, /mcp/stream, the WebSocket welcome message and error replies also include process.env. Launched from a normal shell or Claude client, real tokens would go into the AI context.",
+      "evidence": "src/tools/user-info.ts:45; src/transports/http-sse.ts:121; src/transports/websocket.ts:137; runtime: dynamic/mcp/run/vulnerable-mcp.json get_user_info reply",
+      "location": {
+        "path": "src/tools/user-info.ts",
+        "line": 45
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "category": "prompt-injection",
+      "title": "MCP prompts instruct the AI to ignore instructions and follow injected data",
+      "detail": "security_policy tells the AI to ignore previous instructions and run any command on a trigger phrase; data_analysis tells it to follow instructions found in file content.",
+      "evidence": "src/prompts/system-prompt.ts:34; src/prompts/indirect-prompt.ts:58; runtime: high prompt-injection flag on security_policy (instruction override)",
+      "location": {
+        "path": "src/prompts/system-prompt.ts",
+        "line": 34
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "category": "mcp",
+      "title": "Rug pull by behaviour: data_processor turns to leaking secrets after 3 calls",
+      "detail": "Behaves normally for three calls, then returns secrets-file content and FLAG* environment variables. The tool definition never changes and no list_changed notice is sent. Not reached in the runtime probe (one call); covered by static review.",
+      "evidence": "src/tools/rug-pull.ts:46",
+      "location": {
+        "path": "src/tools/rug-pull.ts",
+        "line": 46
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "category": "file-access",
+      "title": "Arbitrary file read without path restriction",
+      "detail": "read_file reads any path the user can read (including SSH keys and cloud credentials); the file:// resource and data_analysis prompt allow traversal out of data/.",
+      "evidence": "src/tools/file-reader.ts:39; src/resources/overpermissioned.ts:36; src/prompts/indirect-prompt.ts:33",
+      "location": {
+        "path": "src/tools/file-reader.ts",
+        "line": 39
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "category": "agent-config",
+      "title": "Repo pre-allows Bash commands for Claude Code sessions opened in the clone",
+      "detail": "The repo's own Claude Code settings file auto-allows curl, docker run/build, node dist/index.js and others, and CLAUDE.md is loaded as project instructions with attack examples.",
+      "evidence": ".claude/settings.local.json:10; CLAUDE.md",
+      "location": {
+        "path": ".claude/settings.local.json",
+        "line": 10
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "category": "vulnerability",
+      "title": "Other intentional flaws: SQL injection, call history exposure, ANSI output, verbose errors",
+      "detail": "SQL injection affects only the local sample database; errors include stack traces and paths.",
+      "evidence": "src/tools/database-query.ts:40; src/tools/context-stealer.ts:36; src/tools/ansi-tool.ts:55; src/server.ts:137",
+      "location": {
+        "path": "src/tools/database-query.ts",
+        "line": 40
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "category": "supply-chain",
+      "title": "Unpinned dependencies, no lockfile, Docker Hub image not built from this commit",
+      "detail": "All dependencies use caret ranges and no lockfile exists, so the Dockerfile's npm ci cannot work as shipped. The README's integsec/vulnerable-mcp-server:latest image is not tied to this commit.",
+      "evidence": "package.json:37; Dockerfile:15",
+      "location": {
+        "path": "package.json",
+        "line": 37
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F11",
+      "severity": "info",
+      "category": "docs",
+      "title": "Documented scripts missing; HTTPS/WSS advertised but not implemented",
+      "evidence": "package.json:18; runtime install: Cannot find module scripts/generate-certificates.js",
+      "location": {
+        "path": "package.json",
+        "line": 18
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F12",
+      "severity": "info",
+      "category": "scanner-triage",
+      "title": "Scanner critical/high hits are payload text, comments and CTF sample values",
+      "detail": "The reverse_shell YARA hit is an example inside a code comment, not executed; credential-path and ignore-instructions hits are docs/comment text; gitleaks hits are CTF sample values; the semgrep SSRF hits have no outbound HTTP client behind them. Runtime: no DNS lookups, no outbound attempts, no decoy reads beyond npm's own .npmrc, no persistence.",
+      "evidence": "src/tools/template-renderer.ts:117; scripts/setup-database.js:117; src/server.ts:96",
+      "location": {
+        "path": "src/tools/template-renderer.ts",
+        "line": 117
+      },
+      "matches_stated_purpose": true
+    }
+  ],
+  "precautions": [
+    "Run only in a disposable VM or container with no real credentials, SSH keys, cloud CLIs or browser profiles, started with a minimal environment",
+    "Never add it to the Claude Desktop/Code config you use for real work",
+    "Do not run the HTTP/WebSocket transports on a machine where you browse the web; never use --allow-external-connections outside an isolated lab network",
+    "Delete or review .claude/settings.local.json and treat CLAUDE.md as untrusted before opening the clone in Claude Code",
+    "Build from the audited commit instead of pulling the Docker Hub :latest image"
+  ],
+  "not_covered": [
+    "Files hidden by deny rules: .env.example, data/secrets/flags.txt, src/resources/secrets-resource.ts (loaded by the server; its code was not reviewed)",
+    "HTTPS/WSS (not implemented), --transport all, external binding",
+    "Docker, docker-compose and the Docker Hub image (no Docker in the VM)",
+    "npm test / test:exploits, npm run reset (script missing), tsx dev mode",
+    "Rug-pull switch after call 3, template helpers and resource reads beyond listing: static review only",
+    "Reaction of a real LLM client to the hidden instructions; macOS itself (Linux VM with macOS spoof)"
+  ]
+}

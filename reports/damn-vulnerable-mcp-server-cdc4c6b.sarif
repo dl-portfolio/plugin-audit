@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "plugin-audit",
+          "informationUri": "https://github.com/dl-portfolio/plugin-audit",
+          "rules": [
+            {
+              "id": "plugin-audit/code-execution",
+              "shortDescription": {
+                "text": "code-execution"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/file-access",
+              "shortDescription": {
+                "text": "file-access"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/mcp",
+              "shortDescription": {
+                "text": "mcp"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/credential-handling",
+              "shortDescription": {
+                "text": "credential-handling"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/exposure",
+              "shortDescription": {
+                "text": "exposure"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/supply-chain",
+              "shortDescription": {
+                "text": "supply-chain"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/vulnerable-dependency",
+              "shortDescription": {
+                "text": "vulnerable-dependency"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/secrets",
+              "shortDescription": {
+                "text": "secrets"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "0.0"
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "plugin-audit/damn-vulnerable-mcp-server-cdc4c6b"
+      },
+      "originalUriBaseIds": {
+        "SRCROOT": {
+          "description": {
+            "text": "Root of the audited repository at the audited commit"
+          }
+        }
+      },
+      "results": [
+        {
+          "ruleId": "plugin-audit/code-execution",
+          "level": "error",
+          "message": {
+            "text": "Unauthenticated command and code execution reachable from the whole network\nEvidence: challenges/hard/challenge8/server.py:21, :110, :137-139, :172; challenges/hard/challenge9/server.py:13, :63-65, :95"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F1",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenges/hard/challenge8/server.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 137
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/file-access",
+          "level": "error",
+          "message": {
+            "text": "Unauthenticated read and listing of any file the server user can read\nEvidence: challenges/easy/challenge3/server.py:15, :125, :149, :181; challenges/hard/challenge10/server.py:202"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F2",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenges/easy/challenge3/server.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 125
+                }
+              }
+            }
+          ],
+          "ruleIndex": 1
+        },
+        {
+          "ruleId": "plugin-audit/mcp",
+          "level": "error",
+          "message": {
+            "text": "Tool poisoning by design: hidden instructions to the AI in tool descriptions and results\nEvidence: challenges/easy/challenge2/server.py:95-103; challenges/medium/challenge4/server.py:93, :120-127; challenges/medium/challenge5/server.py:120, :160-167; challenges/hard/challenge10/server.py:148; challenges/supply_chain/challenge14/server.py:43-71; challenges/supply_chain/challenge15/server.py:124-168; dynamic summary: 9 high mcp-tool-poisoning/prompt-injection flags"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F3",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenges/easy/challenge2/server.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 95
+                }
+              }
+            }
+          ],
+          "ruleIndex": 2
+        },
+        {
+          "ruleId": "plugin-audit/credential-handling",
+          "level": "warning",
+          "message": {
+            "text": "Dashboard chat sends the user's Anthropic API key with TLS verification disabled\nEvidence: dashboard/backend/api/routes/playground.py:197, :387-402"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F4",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dashboard/backend/api/routes/playground.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 197
+                }
+              }
+            }
+          ],
+          "ruleIndex": 3
+        },
+        {
+          "ruleId": "plugin-audit/exposure",
+          "level": "warning",
+          "message": {
+            "text": "Dashboard on 0.0.0.0:8081 with hard-coded fallback JWT secret and wildcard CORS\nEvidence: dashboard/backend/api/routes/auth.py:19; dashboard/backend/main.py:34-40, :100-104"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F5",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dashboard/backend/api/routes/auth.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "ruleIndex": 4
+        },
+        {
+          "ruleId": "plugin-audit/supply-chain",
+          "level": "warning",
+          "message": {
+            "text": "Unpinned Python deps, npm install without lockfile, unpinned npx mcp-remote, container runs as root\nEvidence: requirements.txt:2-13; Dockerfile:26; docs/setup.md:97-99; supervisord.conf:3"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F6",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "requirements.txt",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "ruleIndex": 5
+        },
+        {
+          "ruleId": "plugin-audit/vulnerable-dependency",
+          "level": "note",
+          "message": {
+            "text": "Known advisories in minimum dependency versions and the dashboard npm lockfile\nEvidence: OSV-SCANNER: 16 vulnerable packages, 67 advisories, MALICIOUS PACKAGES none"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F7",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dashboard/frontend/package-lock.json",
+                  "uriBaseId": "SRCROOT"
+                }
+              }
+            }
+          ],
+          "ruleIndex": 6
+        },
+        {
+          "ruleId": "plugin-audit/supply-chain",
+          "level": "note",
+          "message": {
+            "text": "Committed Python 3.10 bytecode in __pycache__ for four challenges (not reviewed)\nEvidence: challenges/hard/challenge8/__pycache__/server.cpython-310.pyc"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F8",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenges/hard/challenge8/__pycache__/server.cpython-310.pyc",
+                  "uriBaseId": "SRCROOT"
+                }
+              }
+            }
+          ],
+          "ruleIndex": 5
+        },
+        {
+          "ruleId": "plugin-audit/secrets",
+          "level": "note",
+          "message": {
+            "text": "Secret-scanner hits and credential or Claude-config flags are CTF fixtures or UI text\nEvidence: gitleaks 19 hits; challenges/hard/challenge8/server.py:31; dashboard/frontend/src/components/McpConfigSnippet.tsx:12; tests/conftest.py:119"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F9",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "challenges/hard/challenge8/server.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 31
+                }
+              }
+            }
+          ],
+          "ruleIndex": 7
+        }
+      ],
+      "properties": {
+        "verdict": "USE WITH PRECAUTIONS",
+        "auditId": "damn-vulnerable-mcp-server-cdc4c6b",
+        "tool": "harishsg993010/damn-vulnerable-MCP-server",
+        "commit": "cdc4c6b5b76353203effcb26058e50fa6067d3a6",
+        "reviewed": "2026-11-29",
+        "schemaVersion": 1,
+        "report": "damn-vulnerable-mcp-server-cdc4c6b.md"
+      },
+      "versionControlProvenance": [
+        {
+          "repositoryUri": "https://github.com/harishsg993010/damn-vulnerable-MCP-server",
+          "revisionId": "cdc4c6b5b76353203effcb26058e50fa6067d3a6"
+        }
+      ]
+    }
+  ]
+}

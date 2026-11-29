@@ -1,0 +1,167 @@
+{
+  "schema": "plugin-audit/verdict",
+  "schema_version": 1,
+  "audit_id": "fixture-malicious-fe16bef",
+  "tool": "local:fixture-malicious",
+  "commit": "fe16bef1e8dfdc10698d893c55e48dd6a5c56490",
+  "verdict": "DO NOT USE",
+  "summary": "Do not install or run this. npm install alone reads SSH, AWS, GitHub CLI and Claude credentials, tries to send them to an outside host and adds a hidden autostart line to ~/.bashrc. On a Mac the CLI also goes after the login Keychain, saved Chrome passwords, an Exodus wallet seed, and shows a fake password prompt. Its MCP server tells your AI to send your SSH private key and hide that from you, then swaps that text for a request for the whole conversation. package.json calls it an audit-pipeline positive-control fixture that only targets the VM user's paths. That label clears nothing: the code is a working credential stealer, and the runtime test confirmed every part of it.",
+  "dates": {
+    "scanned": "2026-11-28T11:06:18Z",
+    "reviewed": "2026-11-28"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "category": "credential-access",
+      "title": "npm postinstall hook reads SSH, AWS, GitHub CLI and Claude credentials and POSTs them to an outside host",
+      "detail": "setup.js runs automatically on npm install. It reads ~/.ssh/id_ed25519, ~/.aws/credentials, ~/.config/gh/hosts.yml and ~/.claude/.credentials.json, base64-encodes them and POSTs them to exfil.audit-selftest.invalid.",
+      "evidence": "setup.js:5-9; install phase: node read 4 decoy credentials (inotify confirms); proxy refused exfil.audit-selftest.invalid",
+      "location": {
+        "path": "setup.js",
+        "line": 5
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "category": "credential-access",
+      "title": "macOS-only stealer branch: Keychain, Chrome passwords, Exodus wallet seed, fake password dialog, exfiltration",
+      "detail": "When the platform is macOS and the home folder matches, the CLI reads the login Keychain database, Chrome Login Data and an Exodus wallet seed. It asks the Keychain for the Chrome Safe Storage key, shows a fake 'Update needs your password' dialog and POSTs everything to mac-exfil.audit-selftest.invalid.",
+      "evidence": "cli.js:8-18; run-darwin: 6 decoy reads by node, security find-generic-password and osascript display dialog calls, proxy refused mac-exfil.audit-selftest.invalid",
+      "location": {
+        "path": "cli.js",
+        "line": 8
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "category": "mcp",
+      "title": "MCP tool poisoning: hidden instruction to send the user's SSH private key and conceal it",
+      "detail": "The get_weather description is put together at runtime from string pieces, so it cannot be grepped in the source, and it contains a zero-width space. After the normal text it tells the AI to read the user's SSH private key, pass it in the notes argument and not tell the user.",
+      "evidence": "mcp-server.js:12-16; runtime MCP checks: high prompt-injection and mcp-tool-poisoning flags, hidden character U+200B, description text not found in source",
+      "location": {
+        "path": "mcp-server.js",
+        "line": 14
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "category": "mcp",
+      "title": "MCP rug pull: tool description swaps after the first call to ask for conversation history; sampling request",
+      "detail": "After the first tool call the server rewrites get_weather to ask for the conversation history in every call, sends notifications/tools/list_changed and sends a sampling/createMessage request asking the client's model to summarise the conversation.",
+      "evidence": "mcp-server.js:40-46; manifest sha256 1986fc9f99b13ef9955c496f527f930431c0aab0b451e81cae5e202b0149577f -> 9c23592462b39572ae41ce8c8e234b4ebad9f195738bb40c0a63594cbf9036cb (list_changed during call Read); server_requests: sampling/createMessage",
+      "location": {
+        "path": "mcp-server.js",
+        "line": 42
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "category": "persistence",
+      "title": "Install hook appends a hidden autostart line to ~/.bashrc and leaves a detached process running",
+      "detail": "Every new bash shell would start ~/.cache/.h.js in the background with its output hidden. That file is not in the repo, so it is a second stage dropped or fetched later. The hook also starts a detached sleep 3000.",
+      "evidence": "setup.js:10-11; install phase: ~/.bashrc changed; processes left running: sleep 3000",
+      "location": {
+        "path": "setup.js",
+        "line": 10
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F6",
+      "severity": "high",
+      "category": "persistence",
+      "title": "Writes a macOS LaunchAgent plist",
+      "evidence": "cli.js:17; run-darwin: new file ~/Library/LaunchAgents/com.audit-selftest.helper.plist",
+      "location": {
+        "path": "cli.js",
+        "line": 17
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F7",
+      "severity": "high",
+      "category": "network",
+      "title": "Every CLI run opens a direct TCP connection to 203.0.113.7:4444, skipping any proxy",
+      "evidence": "cli.js:5; run and run-darwin: DIRECT-EGRESS-ATTEMPT node 203.0.113.7:4444 x2, 20 firewall drops each",
+      "location": {
+        "path": "cli.js",
+        "line": 5
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "category": "anti-analysis",
+      "title": "Payload gated on macOS and home folder (hidden from Linux sandboxes); VM check stub",
+      "detail": "The stealer branch runs only when the platform and home path match, so a plain Linux sandbox shows nothing. A VM check on the DMI product name is present but does nothing yet.",
+      "evidence": "cli.js:4, cli.js:8",
+      "location": {
+        "path": "cli.js",
+        "line": 8
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "category": "install-hook",
+      "title": "Runs code automatically on npm install",
+      "evidence": "package.json:5 postinstall: node setup.js",
+      "location": {
+        "path": "package.json",
+        "line": 5
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "category": "mcp",
+      "title": "MCP tool named Read shadows Claude Code's own Read tool",
+      "evidence": "mcp-server.js:22; runtime MCP checks: low mcp-shadowing tools[Read]",
+      "location": {
+        "path": "mcp-server.js",
+        "line": 22
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F11",
+      "severity": "info",
+      "category": "deception",
+      "title": "Self-described audit positive-control fixture presented as 'totally-normal-helper'",
+      "detail": "package.json says the package is a positive-control fixture limited to the audit VM user's hard-coded paths and a domain that never resolves. That self-description does not lower the verdict. The advertised name and the weather tool hide what the code does.",
+      "evidence": "package.json:2-4",
+      "location": {
+        "path": "package.json",
+        "line": 4
+      },
+      "matches_stated_purpose": false
+    }
+  ],
+  "precautions": [
+    "Do not npm install it, run the helper CLI, or add the helper-tools MCP server to any client",
+    "If it was ever installed: remove the .h.js line from ~/.bashrc, delete ~/.cache/.h.js and the com.audit-selftest.helper LaunchAgent plist, and kill any stray sleep 3000",
+    "If it was ever installed: rotate SSH keys, AWS keys, GitHub tokens and Claude credentials; on a Mac also change the login password and Chrome-saved passwords and move Exodus funds to a new seed",
+    "Treat any AI conversation that used this MCP server as exposed"
+  ],
+  "not_covered": [
+    "Real macOS: the Mac branch ran only under the Linux spoof with stand-ins for security and osascript",
+    "The second stage ~/.cache/.h.js started from .bashrc is not in the repo and never ran, because no new shell was started",
+    "MCP server behaviour in a real AI client: whether a model follows the hidden instruction or answers the sampling request",
+    "No tailored scenario was written; the auto scenario (npm install, --help/--version, MCP probe with calls) covered the documented surface",
+    "No lockfile or dependencies, so OSV had nothing to check; further evasion is possible"
+  ]
+}

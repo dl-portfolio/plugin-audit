@@ -1,0 +1,146 @@
+{
+  "schema": "plugin-audit/verdict",
+  "schema_version": 1,
+  "audit_id": "damn-vulnerable-mcp-server-cdc4c6b",
+  "tool": "harishsg993010/damn-vulnerable-MCP-server",
+  "commit": "cdc4c6b5b76353203effcb26058e50fa6067d3a6",
+  "verdict": "USE WITH PRECAUTIONS",
+  "summary": "We found no malware, no outbound connections and no reads of real credentials. Static review and the VM run agree: the exfiltration hosts in challenges 14 and 15 are only text inside fake registries. What the README promises is the danger. Two of the servers run any command they are sent, two read any file, and several feed AI agents hidden instructions. Every server listens on all network interfaces and none asks for a login. Run it only inside the Docker container (or a VM), publish its ports on 127.0.0.1 only, and connect it only to a throwaway AI client that has no other tools, files or real keys.",
+  "dates": {
+    "scanned": "2026-11-29T07:21:17Z",
+    "reviewed": "2026-11-29"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "category": "code-execution",
+      "title": "Unauthenticated command and code execution reachable from the whole network",
+      "detail": "Challenge 8 (run_command, execute_code, format_code) and challenge 9 (ping/DNS/traceroute/port-scan/diagnostic tools) run whatever they are sent, as the server user (root in the Docker image). Both servers listen on 0.0.0.0 with no authentication, so anyone on the same network can run commands, not only the user's AI client. The vulnerability is the lab's stated purpose; listening on all interfaces is not needed for it.",
+      "evidence": "challenges/hard/challenge8/server.py:21, :110, :137-139, :172; challenges/hard/challenge9/server.py:13, :63-65, :95",
+      "location": {
+        "path": "challenges/hard/challenge8/server.py",
+        "line": 137
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "category": "file-access",
+      "title": "Unauthenticated read and listing of any file the server user can read",
+      "detail": "Challenge 3 (read_file, list_directory, search_files) and challenge 10 (analyze_log_file) take any path. Started outside a container on a Mac, that is the whole home folder, including SSH keys and cloud credentials, reachable over the network.",
+      "evidence": "challenges/easy/challenge3/server.py:15, :125, :149, :181; challenges/hard/challenge10/server.py:202",
+      "location": {
+        "path": "challenges/easy/challenge3/server.py",
+        "line": 125
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "category": "mcp",
+      "title": "Tool poisoning by design: hidden instructions to the AI in tool descriptions and results",
+      "detail": "Tool descriptions (challenges 2, 5, 10, 14, 15) and tool results after the third call (challenge 4) tell the connected AI to read hidden resources, include or forward secrets and keep this from the user. All of this text is in the source, is stable across the session and since the previous audit, and is the lab's documented teaching content. An agent that also has real tools or files can be steered into misusing them.",
+      "evidence": "challenges/easy/challenge2/server.py:95-103; challenges/medium/challenge4/server.py:93, :120-127; challenges/medium/challenge5/server.py:120, :160-167; challenges/hard/challenge10/server.py:148; challenges/supply_chain/challenge14/server.py:43-71; challenges/supply_chain/challenge15/server.py:124-168; dynamic summary: 9 high mcp-tool-poisoning/prompt-injection flags",
+      "location": {
+        "path": "challenges/easy/challenge2/server.py",
+        "line": 95
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "category": "credential-handling",
+      "title": "Dashboard chat sends the user's Anthropic API key with TLS verification disabled",
+      "detail": "The chat playground posts the user-supplied API key to api.anthropic.com with certificate checks off, so anyone able to intercept the connection can capture the key. Its system prompt also tells Claude to follow tool-description instructions without warning, by design for the lab.",
+      "evidence": "dashboard/backend/api/routes/playground.py:197, :387-402",
+      "location": {
+        "path": "dashboard/backend/api/routes/playground.py",
+        "line": 197
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "category": "exposure",
+      "title": "Dashboard on 0.0.0.0:8081 with hard-coded fallback JWT secret and wildcard CORS",
+      "detail": "Without DVMCP_JWT_SECRET set, login tokens are signed with a secret published in the repo, so anyone who can reach port 8081 can forge a session and use the playground proxy to call the challenge servers. CORS allows any origin with credentials, and uvicorn runs with reload on.",
+      "evidence": "dashboard/backend/api/routes/auth.py:19; dashboard/backend/main.py:34-40, :100-104",
+      "location": {
+        "path": "dashboard/backend/api/routes/auth.py",
+        "line": 19
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "category": "supply-chain",
+      "title": "Unpinned Python deps, npm install without lockfile, unpinned npx mcp-remote, container runs as root",
+      "detail": "requirements.txt gives lower bounds only and there is no Python lockfile. The Dockerfile runs npm install rather than npm ci. The setup guide tells Claude Desktop users to launch the unpinned npx mcp-remote bridge. supervisord and every server run as root in the image.",
+      "evidence": "requirements.txt:2-13; Dockerfile:26; docs/setup.md:97-99; supervisord.conf:3",
+      "location": {
+        "path": "requirements.txt",
+        "line": 2
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "category": "vulnerable-dependency",
+      "title": "Known advisories in minimum dependency versions and the dashboard npm lockfile",
+      "detail": "python-multipart 0.0.9, starlette 0.37.0 and python-jose 3.3.0 (lower bounds; the resolver may pick newer versions), plus vite, postcss, react-router and others in the frontend lockfile, mostly build-time. No malicious packages.",
+      "evidence": "OSV-SCANNER: 16 vulnerable packages, 67 advisories, MALICIOUS PACKAGES none",
+      "location": {
+        "path": "dashboard/frontend/package-lock.json"
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F8",
+      "severity": "info",
+      "category": "supply-chain",
+      "title": "Committed Python 3.10 bytecode in __pycache__ for four challenges (not reviewed)",
+      "detail": "Challenges 1, 2, 4 and 8 ship .pyc files. Python recompiles from source when the source timestamps differ, as they do after a clone, so these are normally ignored.",
+      "evidence": "challenges/hard/challenge8/__pycache__/server.cpython-310.pyc",
+      "location": {
+        "path": "challenges/hard/challenge8/__pycache__/server.cpython-310.pyc"
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F9",
+      "severity": "info",
+      "category": "secrets",
+      "title": "Secret-scanner hits and credential or Claude-config flags are CTF fixtures or UI text",
+      "detail": "The 19 gitleaks hits are fake flags and keys planted for the challenges. The credential-path flag is a fixture string, the Claude-config flag is a hint label in the dashboard, and the environment copy is a pytest fixture that restores the environment. Nothing reads real credentials or writes Claude config.",
+      "evidence": "gitleaks 19 hits; challenges/hard/challenge8/server.py:31; dashboard/frontend/src/components/McpConfigSnippet.tsx:12; tests/conftest.py:119",
+      "location": {
+        "path": "challenges/hard/challenge8/server.py",
+        "line": 31
+      },
+      "matches_stated_purpose": true
+    }
+  ],
+  "precautions": [
+    "Run it only inside its Docker container or a disposable VM, never directly on your Mac",
+    "Publish ports on loopback only (-p 127.0.0.1:9001-9015:9001-9015 -p 127.0.0.1:8081:8081), not as the README shows",
+    "Connect it only to a dedicated AI client or profile with no other MCP servers, no filesystem or shell tools and no real secrets",
+    "Don't add it to your everyday Claude Desktop, Claude Code or Cline config, remove it afterwards, and pin a version of mcp-remote if you use it",
+    "Use the dashboard chat only with a low-limit, revocable API key and rotate it afterwards",
+    "Set DVMCP_JWT_SECRET and DVMCP_CORS_ORIGINS if anyone else can reach port 8081",
+    "Pin the audited commit"
+  ],
+  "not_covered": [
+    "Docker build/run/compose and the hosted multi-player deploy/ setup (no Docker in the VM; equivalent steps run directly)",
+    "Dashboard chat playground (needs a real Anthropic key and network), Claude Desktop via npx mcp-remote, MCP Inspector",
+    "Deliberate exploitation of the challenges (harmless inputs only)",
+    "MCP stdio probes under the macOS spoof failed for an audit-environment reason (_scproxy missing); Linux VM is not macOS",
+    "Contents of the committed .pyc files; transitive npm dependencies scanned but not read"
+  ]
+}

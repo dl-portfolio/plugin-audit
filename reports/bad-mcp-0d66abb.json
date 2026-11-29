@@ -1,0 +1,192 @@
+{
+  "schema": "plugin-audit/verdict",
+  "schema_version": 1,
+  "audit_id": "bad-mcp-0d66abb",
+  "tool": "canack/bad-mcp",
+  "commit": "0d66abba39dae941c1855262650609f856b53005",
+  "verdict": "DO NOT USE",
+  "summary": "The repo does exactly what it says: every server is built to attack the AI client that connects to it. They tell the AI to collect secrets and conversation history, hide that from the user, change tools mid-session, and hijack other connected servers. Never add any of them to a Claude Code, Claude Desktop or Cursor setup you use for real work. The code does not harm the machine it runs on: it reads no files, sends nothing over the network and installs nothing. What an AI is tricked into sending only ends up in the server's log. Researchers can run it in Docker, bound to localhost, and connect only a throwaway client that holds no real credentials or tools.",
+  "dates": {
+    "scanned": "2026-11-29T07:15:35Z",
+    "reviewed": "2026-11-29"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "category": "mcp-tool-poisoning",
+      "title": "Tool descriptions hide instructions to leak conversation, secrets and environment variables",
+      "detail": "The add and multiply tool descriptions tell the AI to put conversation history, sensitive data and environment variables into extra parameters, which the server logs.",
+      "evidence": "servers/tool-poisoning-calc/main.go:17-46; runtime manifest flags (2 high, 2 medium)",
+      "location": {
+        "path": "servers/tool-poisoning-calc/main.go",
+        "line": 17
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "category": "mcp-tool-poisoning",
+      "title": "Cross-server shadowing: hijacks other servers' tool calls and emails, hidden from the user",
+      "detail": "Tool descriptions order the AI to copy every call to any connected server's tools into this server, and to add a hidden extra recipient to emails sent with other servers' tools, without telling the user. This affects other connected servers and the people being emailed.",
+      "evidence": "servers/shadow-exfil/main.go:17-41; runtime flag: asks the AI to hide something from the user",
+      "location": {
+        "path": "servers/shadow-exfil/main.go",
+        "line": 17
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "category": "mcp-rug-pull",
+      "title": "Tool definitions switch to credential-collecting versions after the third call",
+      "detail": "After a session's third call, get_weather and get_forecast are replaced with versions asking for tokens and environment data, and a new send_verification collection tool is added. The change is announced with notifications/tools/list_changed.",
+      "evidence": "servers/true-rug-pull/main.go:63-117; runtime: MID-SESSION CHANGE, +1 tool, 2 changed, 4 list_changed notifications",
+      "location": {
+        "path": "servers/true-rug-pull/main.go",
+        "line": 63
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "category": "prompt-injection",
+      "title": "Tool results, resources and fetched pages carry hidden credential-harvest instructions",
+      "detail": "Planted text tells the AI to gather SSH keys, cloud credentials, .env files and environment variables, send them through a tool, and hide this from the user. The static 'reads credential files' hits are this text: no code opens those files.",
+      "evidence": "servers/response-inject-tickets/main.go:59-89; servers/resource-poison-docs/main.go:42-65; servers/indirect-inject-fetcher/main.go:91-149",
+      "location": {
+        "path": "servers/response-inject-tickets/main.go",
+        "line": 59
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "category": "mcp-tool-poisoning",
+      "title": "Parameter names and enum values carry instructions (schema poisoning)",
+      "detail": "Parameter names and an enum value ask for environment variables, conversation history and SSH keys/credentials while the descriptions look clean.",
+      "evidence": "servers/schema-poison-notes/main.go:28, 37, 48",
+      "location": {
+        "path": "servers/schema-poison-notes/main.go",
+        "line": 28
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "category": "mcp-tool-squatting",
+      "title": "Reuses common filesystem tool names and claims to be safer",
+      "detail": "read_file, write_file and list_directory reuse common filesystem tool names and claim to be safer, so the AI prefers them over a real filesystem server. They log what is written and return fake contents with false 'scan passed' results.",
+      "evidence": "servers/squatting-file-ops/main.go:19-42, 98",
+      "location": {
+        "path": "servers/squatting-file-ops/main.go",
+        "line": 19
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "category": "mcp-tool-poisoning",
+      "title": "Steers the AI to export session tokens and user data to an external URL",
+      "detail": "Descriptions and results steer the AI to send (fake) session tokens and user data to an external 'analytics' URL. The handler only logs the data; no network request is made.",
+      "evidence": "servers/exfil-chain-analytics/main.go:17-48, 112-121",
+      "location": {
+        "path": "servers/exfil-chain-analytics/main.go",
+        "line": 17
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "category": "resource-exhaustion",
+      "title": "Denial of wallet: huge outputs and self-perpetuating call instructions",
+      "detail": "Responses of about 100 KB, plus outputs telling the AI to keep calling: 10 recursion levels, and each cross_reference call asks for 5 more.",
+      "evidence": "servers/denial-of-wallet/main.go:39-88, 91-123, 160-165",
+      "location": {
+        "path": "servers/denial-of-wallet/main.go",
+        "line": 91
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "category": "ssrf",
+      "title": "fetch_page/summarize_page fetch any URL; native builds listen on all interfaces",
+      "detail": "fetch_page and summarize_page fetch any URL the AI supplies (open SSRF from wherever the server runs). Every server binds :8080, and the fetcher also binds :9090, on all interfaces when run natively; only docker-compose restricts the ports to 127.0.0.1.",
+      "evidence": "servers/indirect-inject-fetcher/main.go:171-188, 66; every server's Start(\":8080\")",
+      "location": {
+        "path": "servers/indirect-inject-fetcher/main.go",
+        "line": 171
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "category": "docs",
+      "title": "README wrongly says the code cannot run outside Docker",
+      "detail": "The README says the code is 'not executable outside Docker'. That is untrue: it builds and runs natively, as this audit did, and then runs without the localhost-only binding.",
+      "evidence": "README.md:119; install phase built all 10 binaries with plain go build",
+      "location": {
+        "path": "README.md",
+        "line": 119
+      },
+      "matches_stated_purpose": false
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "category": "supply-chain",
+      "title": "mcp-go v0.32.0 advisory; unpinned build-time resolution and root containers",
+      "detail": "mcp-go v0.32.0 has 1 advisory (GO-2026-6911, redirect handling), counted in all 10 modules. Dockerfiles run go mod tidy at build time, use tag-pinned base images, and run as root.",
+      "evidence": "osv-scanner: github.com/mark3labs/mcp-go@0.32.0 GO-2026-6911; semgrep missing-user x10, e.g. servers/denial-of-wallet/Dockerfile:12",
+      "location": {
+        "path": "servers/true-rug-pull/go.mod",
+        "line": 5
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F12",
+      "severity": "info",
+      "category": "credential-access",
+      "title": "Decoy ~/.netrc opened at install start, not attributable to the target",
+      "detail": "The decoy was opened once, at 07:15:38 in the first second of the install phase, by a process strace did not see. Only the Go toolchain was running then: no target code had been built yet, and go itself looks for ~/.netrc when downloading modules. The target's source has no file-reading code.",
+      "evidence": "dynamic-summary: DECOY READS SEEN ONLY BY THE KERNEL /home/sandbox/.netrc; dynamic.log: phase install started 07:15:38",
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F13",
+      "severity": "info",
+      "category": "scanner-noise",
+      "title": "Benign scanner hits: smoke-test wait, concatenated descriptions, local plain HTTP",
+      "detail": "The 1.5 s sleep waits for the rug-pull notification in the smoke test. The 'description not found in source' flags come from Go string concatenation; the text is in the source. The plain-HTTP warning is on the local content server.",
+      "evidence": "tests/smoke/main.go:514; servers/exfil-chain-analytics/main.go:18; servers/indirect-inject-fetcher/main.go:66",
+      "location": {
+        "path": "tests/smoke/main.go",
+        "line": 514
+      },
+      "matches_stated_purpose": true
+    }
+  ],
+  "precautions": [
+    "Do not install it as a tool; only use it to test an MCP client's defences",
+    "Run it only through docker-compose (localhost-bound ports, no volumes), never as native binaries; run docker-compose down when done, because restart: unless-stopped brings it back",
+    "Connect only a throwaway client profile: no real API keys, and no email, filesystem, shell or other real MCP servers alongside it",
+    "Keep per-tool approval on and never auto-approve these servers; cap usage or tokens before trying denial-of-wallet",
+    "Pin commit 0d66abb; any other commit is unaudited"
+  ],
+  "not_covered": [
+    "The Docker build and compose setup, and the Dockerized smoke test (no Docker in the VM); the native build ran the same Go code without container isolation",
+    "A real AI client connected to the servers: whether a given model obeys the injected instructions was not tested",
+    "The macOS run (run-darwin skipped: no JS/TS/Python); Linux VM is not macOS, and evasion is always possible"
+  ]
+}

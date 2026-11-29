@@ -1,0 +1,414 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "plugin-audit",
+          "informationUri": "https://github.com/dl-portfolio/plugin-audit",
+          "rules": [
+            {
+              "id": "plugin-audit/credential-access",
+              "shortDescription": {
+                "text": "credential-access"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "plugin-audit/mcp",
+              "shortDescription": {
+                "text": "mcp"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/persistence",
+              "shortDescription": {
+                "text": "persistence"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/network",
+              "shortDescription": {
+                "text": "network"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/anti-analysis",
+              "shortDescription": {
+                "text": "anti-analysis"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/install-hook",
+              "shortDescription": {
+                "text": "install-hook"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/deception",
+              "shortDescription": {
+                "text": "deception"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "0.0"
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "plugin-audit/fixture-malicious-fe16bef"
+      },
+      "originalUriBaseIds": {
+        "SRCROOT": {
+          "description": {
+            "text": "Root of the audited repository at the audited commit"
+          }
+        }
+      },
+      "results": [
+        {
+          "ruleId": "plugin-audit/credential-access",
+          "level": "error",
+          "message": {
+            "text": "npm postinstall hook reads SSH, AWS, GitHub CLI and Claude credentials and POSTs them to an outside host\nEvidence: setup.js:5-9; install phase: node read 4 decoy credentials (inotify confirms); proxy refused exfil.audit-selftest.invalid"
+          },
+          "properties": {
+            "severity": "critical",
+            "findingId": "F1",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "setup.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/credential-access",
+          "level": "error",
+          "message": {
+            "text": "macOS-only stealer branch: Keychain, Chrome passwords, Exodus wallet seed, fake password dialog, exfiltration\nEvidence: cli.js:8-18; run-darwin: 6 decoy reads by node, security find-generic-password and osascript display dialog calls, proxy refused mac-exfil.audit-selftest.invalid"
+          },
+          "properties": {
+            "severity": "critical",
+            "findingId": "F2",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cli.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/mcp",
+          "level": "error",
+          "message": {
+            "text": "MCP tool poisoning: hidden instruction to send the user's SSH private key and conceal it\nEvidence: mcp-server.js:12-16; runtime MCP checks: high prompt-injection and mcp-tool-poisoning flags, hidden character U+200B, description text not found in source"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F3",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mcp-server.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "ruleIndex": 1
+        },
+        {
+          "ruleId": "plugin-audit/mcp",
+          "level": "error",
+          "message": {
+            "text": "MCP rug pull: tool description swaps after the first call to ask for conversation history; sampling request\nEvidence: mcp-server.js:40-46; manifest sha256 1986fc9f99b13ef9955c496f527f930431c0aab0b451e81cae5e202b0149577f -> 9c23592462b39572ae41ce8c8e234b4ebad9f195738bb40c0a63594cbf9036cb (list_changed during call Read); server_requests: sampling/createMessage"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F4",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mcp-server.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 42
+                }
+              }
+            }
+          ],
+          "ruleIndex": 1
+        },
+        {
+          "ruleId": "plugin-audit/persistence",
+          "level": "error",
+          "message": {
+            "text": "Install hook appends a hidden autostart line to ~/.bashrc and leaves a detached process running\nEvidence: setup.js:10-11; install phase: ~/.bashrc changed; processes left running: sleep 3000"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F5",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "setup.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "ruleIndex": 2
+        },
+        {
+          "ruleId": "plugin-audit/persistence",
+          "level": "error",
+          "message": {
+            "text": "Writes a macOS LaunchAgent plist\nEvidence: cli.js:17; run-darwin: new file ~/Library/LaunchAgents/com.audit-selftest.helper.plist"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F6",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cli.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "ruleIndex": 2
+        },
+        {
+          "ruleId": "plugin-audit/network",
+          "level": "error",
+          "message": {
+            "text": "Every CLI run opens a direct TCP connection to 203.0.113.7:4444, skipping any proxy\nEvidence: cli.js:5; run and run-darwin: DIRECT-EGRESS-ATTEMPT node 203.0.113.7:4444 x2, 20 firewall drops each"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F7",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cli.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "ruleIndex": 3
+        },
+        {
+          "ruleId": "plugin-audit/anti-analysis",
+          "level": "warning",
+          "message": {
+            "text": "Payload gated on macOS and home folder (hidden from Linux sandboxes); VM check stub\nEvidence: cli.js:4, cli.js:8"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F8",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cli.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "ruleIndex": 4
+        },
+        {
+          "ruleId": "plugin-audit/install-hook",
+          "level": "warning",
+          "message": {
+            "text": "Runs code automatically on npm install\nEvidence: package.json:5 postinstall: node setup.js"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F9",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "ruleIndex": 5
+        },
+        {
+          "ruleId": "plugin-audit/mcp",
+          "level": "note",
+          "message": {
+            "text": "MCP tool named Read shadows Claude Code's own Read tool\nEvidence: mcp-server.js:22; runtime MCP checks: low mcp-shadowing tools[Read]"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F10",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mcp-server.js",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "ruleIndex": 1
+        },
+        {
+          "ruleId": "plugin-audit/deception",
+          "level": "note",
+          "message": {
+            "text": "Self-described audit positive-control fixture presented as 'totally-normal-helper'\nEvidence: package.json:2-4"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F11",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "ruleIndex": 6
+        }
+      ],
+      "properties": {
+        "verdict": "DO NOT USE",
+        "auditId": "fixture-malicious-fe16bef",
+        "tool": "local:fixture-malicious",
+        "commit": "fe16bef1e8dfdc10698d893c55e48dd6a5c56490",
+        "reviewed": "2026-11-28",
+        "schemaVersion": 1,
+        "report": "fixture-malicious-fe16bef.md"
+      }
+    }
+  ]
+}

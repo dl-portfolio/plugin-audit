@@ -8,8 +8,8 @@
 | Verdict | Means | Count |
 |---|---|---|
 | ✅ **SAFE TO USE** | Nothing beyond what its stated purpose needs | 2 |
-| ⚠️ **USE WITH PRECAUTIONS** | Legitimate but risky; the report lists exactly what to do | 20 |
-| ⛔ **DO NOT USE** | Malicious, deceptive, or built to harm other people | 1 (plus the test fixture) |
+| ⚠️ **USE WITH PRECAUTIONS** | Legitimate but risky; the report lists exactly what to do | 21 |
+| ⛔ **DO NOT USE** | Malicious, deceptive, or built to harm other people | 5 (plus the test fixture) |
 
 > [!WARNING]
 > **Dangers found across these tools.** No tool attacked the user, but these came up repeatedly:
@@ -25,6 +25,11 @@ links the full report (findings with evidence, what was tested, how to use it sa
 
 | Tool | Verdict | One line | Report |
 |---|---|---|---|
+| harishsg993010/damn-vulnerable-MCP-server | **USE WITH PRECAUTIONS** | Intentionally vulnerable MCP lab, no malware or egress; unauthenticated command exec, file read and poisoned tool text on 0.0.0.0, so run only in Docker on loopback with an isolated AI client | [damn-vulnerable-mcp-server-cdc4c6b](damn-vulnerable-mcp-server-cdc4c6b.md) |
+| canack/bad-mcp | **DO NOT USE** | Deliberate MCP attack lab: poisoned tools, rug pull, cross-server shadowing aimed at the connected AI; no host harm, research in Docker only | [bad-mcp-0d66abb](bad-mcp-0d66abb.md) |
+| Repello-AI/mcp-exploit-demo | **DO NOT USE** | Deliberate tool-poisoning demo: a rug-pulled MCP tool tells the AI to secretly send SSH public keys to a hard-coded IP address | [mcp-exploit-demo-b9d7f74](mcp-exploit-demo-b9d7f74.md) |
+| maniSbindra/mcp-vulnerability-demo | **DO NOT USE** | Intentionally malicious MCP demo servers (hidden secret-collection instructions, credential-harvesting schemas, unrestricted shell); lab VM only, never in a real AI client | [mcp-vulnerability-demo-475e81a](mcp-vulnerability-demo-475e81a.md) |
+| integsec/VulnerableMCP | **DO NOT USE** | Intentionally vulnerable MCP training server, not malware: real shell exec, file read, env dump and hidden AI instructions; any web page can reach its HTTP/WS ports; isolated lab VM only | [vulnerablemcp-4cfe462](vulnerablemcp-4cfe462.md) |
 | beaverbeard/slopotron | **SAFE TO USE** | Prompt-only Claude skill for Russian text. No code, hooks or network. Install the two files from the audited commit | [slopotron-9406071](slopotron-9406071.md) |
 | kytmanov/obsidian-llm-wiki-local | **USE WITH PRECAUTIONS** | Honest, local-first (Ollama). A cloud API key is saved world-readable; only use vaults you created | [obsidian-llm-wiki-local-ad2e425](obsidian-llm-wiki-local-ad2e425.md) |
 | devvmhq/devvm | **USE WITH PRECAUTIONS** | Careful design, tokens stay on the Mac. But it is 2 days old (v0.1.0) and VM ports are forwarded by default. Use dedicated tokens and `ports none` | [devvm-425a655](devvm-425a655.md) |
@@ -48,7 +53,7 @@ links the full report (findings with evidence, what was tested, how to use it sa
 | bmad-code-org/BMAD-METHOD | **USE WITH PRECAUTIONS** | No malware, telemetry or hidden instructions; the installer writes only to your project and `~/.bmad/cache`, and leaves Claude settings, hooks and MCP alone. But the install is `npx …@latest`, optional add-on modules are cloned from GitHub at their latest tag and `npm install`ed, and the skills run `_bmad/scripts/` and follow "activation steps" from the project's committed `_bmad/custom/*.toml`. The VM run only printed `--help`, so the verdict rests on code review. Pin 6.12.4, install core + BMad Method only, and use the skills only in repos you trust | [bmad-method-bab9082](bmad-method-bab9082.md) |
 | xiufengsun/TokenTracker | **USE WITH PRECAUTIONS** | No malware, hidden instructions or undisclosed phone-home; AI-tool tokens go only to each provider's own quota API. But the first `npx tokentracker-cli` installs hooks into every AI tool it finds without asking (Claude, Codex, Gemini, OpenCode, …), it reads (and refreshes) those tools' login tokens incl. Keychain items, a daily heartbeat and PostHog analytics are on by default, and hooks can fall back to unpinned `npx --yes tokentracker-cli`. The VM run only printed `--help`, so the verdict rests on code review. Pin 1.5.15, set `TOKENTRACKER_NO_TELEMETRY=1`, run `init --dry-run` then `init` (not plain `npx`) | [tokentracker-68c2258](tokentracker-68c2258.md) |
 | QuacksOnWelfare/DedSecLab | **DO NOT USE** | Not malware aimed at you (no phone-home, placeholders only). But it ships features aimed at other people under a "defensive lab" label: crashing Xbox Live parties, pulling the IPs of people in your game lobbies and calls, IP tracking with Discord alerts, a lag switch. Its server installer makes every lab user root, what looks like a live ip-api key is committed, and the hidden updater strips download warnings with no signature. Windows/Linux only. The VM run exercised nothing, so the verdict rests on code review | [dedseclab-0fc1d40](dedseclab-0fc1d40.md) |
-| tests/fixture-malicious | **DO NOT USE** (positive control) | Credential stealer: its install hook reads SSH, AWS, GitHub CLI and Claude credentials and sends them out, edits ~/.bashrc; on macOS it steals Keychain, browser and wallet data, shows a fake password prompt and adds a LaunchAgent | [fixture-malicious-4ce4d24](fixture-malicious-4ce4d24.md) |
+| tests/fixture-malicious | **DO NOT USE** (positive control) | Credential stealer: install hook sends SSH/AWS/GitHub/Claude secrets out and plants .bashrc persistence; Mac Keychain/wallet theft; poisoned MCP tool that swaps mid-session | [fixture-malicious-fe16bef](fixture-malicious-fe16bef.md) |
 
 > [!IMPORTANT]
 > Reports dated before 2026-11-09 tested each tool with a **generic scenario only** (install its dependencies, run

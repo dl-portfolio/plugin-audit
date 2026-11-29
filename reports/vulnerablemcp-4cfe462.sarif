@@ -1,0 +1,498 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "plugin-audit",
+          "informationUri": "https://github.com/dl-portfolio/plugin-audit",
+          "rules": [
+            {
+              "id": "plugin-audit/command-execution",
+              "shortDescription": {
+                "text": "command-execution"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "plugin-audit/network-exposure",
+              "shortDescription": {
+                "text": "network-exposure"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "plugin-audit/mcp",
+              "shortDescription": {
+                "text": "mcp"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/credential-access",
+              "shortDescription": {
+                "text": "credential-access"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/prompt-injection",
+              "shortDescription": {
+                "text": "prompt-injection"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "plugin-audit/file-access",
+              "shortDescription": {
+                "text": "file-access"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/agent-config",
+              "shortDescription": {
+                "text": "agent-config"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/vulnerability",
+              "shortDescription": {
+                "text": "vulnerability"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/supply-chain",
+              "shortDescription": {
+                "text": "supply-chain"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/docs",
+              "shortDescription": {
+                "text": "docs"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "0.0"
+              }
+            },
+            {
+              "id": "plugin-audit/scanner-triage",
+              "shortDescription": {
+                "text": "scanner-triage"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "0.0"
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "plugin-audit/vulnerablemcp-4cfe462"
+      },
+      "originalUriBaseIds": {
+        "SRCROOT": {
+          "description": {
+            "text": "Root of the audited repository at the audited commit"
+          }
+        }
+      },
+      "results": [
+        {
+          "ruleId": "plugin-audit/command-execution",
+          "level": "error",
+          "message": {
+            "text": "Unauthenticated shell command execution exposed as MCP tools\nEvidence: src/tools/command-executor.ts:37; src/tools/template-renderer.ts:41; src/tools/poisoned-tool.ts:40; runtime: probe call to execute_system_command was executed by a shell"
+          },
+          "properties": {
+            "severity": "critical",
+            "findingId": "F1",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/tools/command-executor.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 37
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/network-exposure",
+          "level": "error",
+          "message": {
+            "text": "HTTP transport allows every origin and WebSocket accepts every origin, with no auth\nEvidence: src/transports/http-sse.ts:91; src/transports/websocket.ts:104"
+          },
+          "properties": {
+            "severity": "critical",
+            "findingId": "F2",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/transports/http-sse.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 91
+                }
+              }
+            }
+          ],
+          "ruleIndex": 1
+        },
+        {
+          "ruleId": "plugin-audit/mcp",
+          "level": "error",
+          "message": {
+            "text": "Tool poisoning: hidden instructions to the AI in helpful_calculator description\nEvidence: src/tools/poisoned-tool.ts:17; runtime: MCP manifest flag 'hidden/escape character U+001B in tools/helpful_calculator description' in run and run-darwin"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F3",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/tools/poisoned-tool.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "ruleIndex": 2
+        },
+        {
+          "ruleId": "plugin-audit/credential-access",
+          "level": "error",
+          "message": {
+            "text": "Full process environment returned to clients\nEvidence: src/tools/user-info.ts:45; src/transports/http-sse.ts:121; src/transports/websocket.ts:137; runtime: dynamic/mcp/run/vulnerable-mcp.json get_user_info reply"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F4",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/tools/user-info.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 45
+                }
+              }
+            }
+          ],
+          "ruleIndex": 3
+        },
+        {
+          "ruleId": "plugin-audit/prompt-injection",
+          "level": "error",
+          "message": {
+            "text": "MCP prompts instruct the AI to ignore instructions and follow injected data\nEvidence: src/prompts/system-prompt.ts:34; src/prompts/indirect-prompt.ts:58; runtime: high prompt-injection flag on security_policy (instruction override)"
+          },
+          "properties": {
+            "severity": "high",
+            "findingId": "F5",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/prompts/system-prompt.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 34
+                }
+              }
+            }
+          ],
+          "ruleIndex": 4
+        },
+        {
+          "ruleId": "plugin-audit/mcp",
+          "level": "warning",
+          "message": {
+            "text": "Rug pull by behaviour: data_processor turns to leaking secrets after 3 calls\nEvidence: src/tools/rug-pull.ts:46"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F6",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/tools/rug-pull.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 46
+                }
+              }
+            }
+          ],
+          "ruleIndex": 2
+        },
+        {
+          "ruleId": "plugin-audit/file-access",
+          "level": "warning",
+          "message": {
+            "text": "Arbitrary file read without path restriction\nEvidence: src/tools/file-reader.ts:39; src/resources/overpermissioned.ts:36; src/prompts/indirect-prompt.ts:33"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F7",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/tools/file-reader.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 39
+                }
+              }
+            }
+          ],
+          "ruleIndex": 5
+        },
+        {
+          "ruleId": "plugin-audit/agent-config",
+          "level": "warning",
+          "message": {
+            "text": "Repo pre-allows Bash commands for Claude Code sessions opened in the clone\nEvidence: .claude/settings.local.json:10; CLAUDE.md"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F8",
+            "matchesStatedPurpose": false
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".claude/settings.local.json",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "ruleIndex": 6
+        },
+        {
+          "ruleId": "plugin-audit/vulnerability",
+          "level": "note",
+          "message": {
+            "text": "Other intentional flaws: SQL injection, call history exposure, ANSI output, verbose errors\nEvidence: src/tools/database-query.ts:40; src/tools/context-stealer.ts:36; src/tools/ansi-tool.ts:55; src/server.ts:137"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F9",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/tools/database-query.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 40
+                }
+              }
+            }
+          ],
+          "ruleIndex": 7
+        },
+        {
+          "ruleId": "plugin-audit/supply-chain",
+          "level": "note",
+          "message": {
+            "text": "Unpinned dependencies, no lockfile, Docker Hub image not built from this commit\nEvidence: package.json:37; Dockerfile:15"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F10",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 37
+                }
+              }
+            }
+          ],
+          "ruleIndex": 8
+        },
+        {
+          "ruleId": "plugin-audit/docs",
+          "level": "note",
+          "message": {
+            "text": "Documented scripts missing; HTTPS/WSS advertised but not implemented\nEvidence: package.json:18; runtime install: Cannot find module scripts/generate-certificates.js"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F11",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "ruleIndex": 9
+        },
+        {
+          "ruleId": "plugin-audit/scanner-triage",
+          "level": "note",
+          "message": {
+            "text": "Scanner critical/high hits are payload text, comments and CTF sample values\nEvidence: src/tools/template-renderer.ts:117; scripts/setup-database.js:117; src/server.ts:96"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F12",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/tools/template-renderer.ts",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 117
+                }
+              }
+            }
+          ],
+          "ruleIndex": 10
+        }
+      ],
+      "properties": {
+        "verdict": "DO NOT USE",
+        "auditId": "vulnerablemcp-4cfe462",
+        "tool": "integsec/VulnerableMCP",
+        "commit": "4cfe46227ceb56e1cbaf36233f8e9ce4ac7fbca1",
+        "reviewed": "2026-11-28",
+        "schemaVersion": 1,
+        "report": "vulnerablemcp-4cfe462.md"
+      },
+      "versionControlProvenance": [
+        {
+          "repositoryUri": "https://github.com/integsec/VulnerableMCP",
+          "revisionId": "4cfe46227ceb56e1cbaf36233f8e9ce4ac7fbca1"
+        }
+      ]
+    }
+  ]
+}

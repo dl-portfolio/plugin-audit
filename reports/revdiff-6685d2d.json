@@ -1,0 +1,154 @@
+{
+  "schema": "plugin-audit/verdict",
+  "schema_version": 1,
+  "audit_id": "revdiff-6685d2d",
+  "tool": "umputun/revdiff",
+  "commit": "6685d2da624bb720962a66e1104e8ccf77a24cfe",
+  "verdict": "USE WITH PRECAUTIONS",
+  "summary": "No malware, no network code, no telemetry: revdiff is a local tool that reads your repository through git/hg/jj and prints your annotations to stdout. The precautions are about installation and agent wiring: every documented install path tracks the latest version, the plan-review plugin runs automatically each time Claude leaves plan mode, and the docs suggest a sandbox exclusion broad enough to let any file named launch-revdiff.sh, in any folder, run outside Claude Code's sandbox.",
+  "dates": {
+    "scanned": "2026-12-03T12:10:19Z",
+    "reviewed": "2026-12-03"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "category": "sandbox",
+      "title": "Docs suggest a sandbox exclusion that matches any launch-revdiff.sh in any folder",
+      "detail": "The recommended excludedCommands glob */launch-revdiff.sh* also matches a file of that name inside an untrusted repository, which would then run outside Claude Code's sandbox. Applied by the user by hand; nothing writes it automatically.",
+      "evidence": ".claude-plugin/skills/revdiff/references/install.md:31-41",
+      "location": {
+        "path": ".claude-plugin/skills/revdiff/references/install.md",
+        "line": 31
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "category": "supply-chain",
+      "title": "Unpinned installs and release tooling",
+      "detail": "Plugin marketplace, go install @latest and the Homebrew tap follow the newest version. Release CI uses tag-pinned actions, goreleaser version latest and go-version stable; CI installs goveralls@latest. Go dependencies are vendored and pinned in go.mod, and release binaries are built from source by goreleaser.",
+      "evidence": "README.md:79; .github/workflows/release.yml:16-25; .github/workflows/ci.yml:60",
+      "location": {
+        "path": ".github/workflows/release.yml",
+        "line": 16
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "category": "claude-hook",
+      "title": "Plan-review plugin runs automatically on every ExitPlanMode with a 4-day timeout",
+      "detail": "The hook writes the plan to a temp file, opens it in revdiff and answers only ask or deny (never allow), feeding the user's annotations back to Claude.",
+      "evidence": "plugins/revdiff-planning/hooks/hooks.json:5-10; plugins/revdiff-planning/scripts/plan-review-hook.py:231-244",
+      "location": {
+        "path": "plugins/revdiff-planning/hooks/hooks.json",
+        "line": 5
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "category": "shell-exec",
+      "title": "--post-flush-command runs a shell command when the user presses O",
+      "detail": "Settable by flag, env var or config file; agent-facing launchers pass revdiff flags through, so an agent could set one that runs on a later O press.",
+      "evidence": "app/revdiff/config.go:61; app/handoff/handoff.go:28",
+      "location": {
+        "path": "app/handoff/handoff.go",
+        "line": 28
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "category": "agent-permissions",
+      "title": "Claude skill pre-approves Bash, Edit and Write while active",
+      "evidence": ".claude-plugin/skills/revdiff/SKILL.md:5",
+      "location": {
+        "path": ".claude-plugin/skills/revdiff/SKILL.md",
+        "line": 5
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "category": "agent-config",
+      "title": "OpenCode setup.sh edits opencode.json and copies files into the OpenCode config folder",
+      "evidence": "plugins/opencode/setup.sh:20-84",
+      "location": {
+        "path": "plugins/opencode/setup.sh",
+        "line": 20
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "category": "privacy",
+      "title": "Manual Codex /revdiff-plan can pick another session's last message",
+      "detail": "It takes the newest file in ~/.codex/sessions by time; documented in the script.",
+      "evidence": "plugins/codex/skills/revdiff-plan/scripts/extract-last-message.sh:9,36",
+      "location": {
+        "path": "plugins/codex/skills/revdiff-plan/scripts/extract-last-message.sh",
+        "line": 36
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "category": "privacy",
+      "title": "Review history auto-saves reviewed diffs to ~/.config/revdiff/history/",
+      "detail": "Secrets in a reviewed diff persist in the history folder until removed.",
+      "evidence": "README.md feature list (Review history); runtime: ~/.config/revdiff created",
+      "location": {
+        "path": "README.md"
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F9",
+      "severity": "info",
+      "category": "static-triage",
+      "title": "High static hits are benign (test data, a guard comment, vendored x/sys tables)",
+      "evidence": "app/revdiff/plugin_exit_code_test.go:2197; plugins/revdiff-planning/scripts/plan-review-hook.py:40-67; vendor/modules.txt",
+      "location": {
+        "path": "plugins/revdiff-planning/scripts/plan-review-hook.py",
+        "line": 40
+      },
+      "matches_stated_purpose": true
+    },
+    {
+      "id": "F10",
+      "severity": "info",
+      "category": "shell-exec",
+      "title": "Launchers quote every argument; no injection path found from file names, refs or plan text",
+      "evidence": "plugins/revdiff-planning/scripts/launch-plan-review.sh:19-42",
+      "location": {
+        "path": "plugins/revdiff-planning/scripts/launch-plan-review.sh",
+        "line": 19
+      },
+      "matches_stated_purpose": true
+    }
+  ],
+  "precautions": [
+    "Install the audited version: go install github.com/umputun/revdiff/app/revdiff@6685d2da624bb720962a66e1104e8ccf77a24cfe, or check revdiff --version after a Homebrew install; re-audit before upgrading the plugin",
+    "If you use Claude Code's sandbox, exclude the launcher by its exact absolute path inside the installed plugin, not the */launch-revdiff.sh* wildcard",
+    "Install revdiff-planning only if you want a review window every time Claude leaves plan mode",
+    "Leave --post-flush-command unset unless you wrote it yourself; check ~/.config/revdiff/config for it",
+    "Clear ~/.config/revdiff/history/ after reviewing diffs that contain secrets",
+    "For OpenCode, back up opencode.json before running setup.sh"
+  ],
+  "not_covered": [
+    "Overlay launch paths (tmux, zellij, kitty, wezterm, Ghostty and iTerm2 via AppleScript, Emacs vterm, herdr) could not run in the VM; reviewed statically and only partly",
+    "Pi, OpenCode and Codex integrations were not run (no agent CLIs in the VM)",
+    "Vendored Go modules not compared byte-for-byte with upstream; flake.nix and go.sum hashes not checked",
+    "Linux VM is not macOS"
+  ]
+}

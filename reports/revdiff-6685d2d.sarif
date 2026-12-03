@@ -1,0 +1,404 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "plugin-audit",
+          "informationUri": "https://github.com/dl-portfolio/plugin-audit",
+          "rules": [
+            {
+              "id": "plugin-audit/sandbox",
+              "shortDescription": {
+                "text": "sandbox"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/supply-chain",
+              "shortDescription": {
+                "text": "supply-chain"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "plugin-audit/claude-hook",
+              "shortDescription": {
+                "text": "claude-hook"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/shell-exec",
+              "shortDescription": {
+                "text": "shell-exec"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/agent-permissions",
+              "shortDescription": {
+                "text": "agent-permissions"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/agent-config",
+              "shortDescription": {
+                "text": "agent-config"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/privacy",
+              "shortDescription": {
+                "text": "privacy"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "plugin-audit/static-triage",
+              "shortDescription": {
+                "text": "static-triage"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "plugin-audit"
+                ],
+                "security-severity": "0.0"
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "plugin-audit/revdiff-6685d2d"
+      },
+      "originalUriBaseIds": {
+        "SRCROOT": {
+          "description": {
+            "text": "Root of the audited repository at the audited commit"
+          }
+        }
+      },
+      "results": [
+        {
+          "ruleId": "plugin-audit/sandbox",
+          "level": "warning",
+          "message": {
+            "text": "Docs suggest a sandbox exclusion that matches any launch-revdiff.sh in any folder\nEvidence: .claude-plugin/skills/revdiff/references/install.md:31-41"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F1",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".claude-plugin/skills/revdiff/references/install.md",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 31
+                }
+              }
+            }
+          ],
+          "ruleIndex": 0
+        },
+        {
+          "ruleId": "plugin-audit/supply-chain",
+          "level": "warning",
+          "message": {
+            "text": "Unpinned installs and release tooling\nEvidence: README.md:79; .github/workflows/release.yml:16-25; .github/workflows/ci.yml:60"
+          },
+          "properties": {
+            "severity": "medium",
+            "findingId": "F2",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".github/workflows/release.yml",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 16
+                }
+              }
+            }
+          ],
+          "ruleIndex": 1
+        },
+        {
+          "ruleId": "plugin-audit/claude-hook",
+          "level": "note",
+          "message": {
+            "text": "Plan-review plugin runs automatically on every ExitPlanMode with a 4-day timeout\nEvidence: plugins/revdiff-planning/hooks/hooks.json:5-10; plugins/revdiff-planning/scripts/plan-review-hook.py:231-244"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F3",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "plugins/revdiff-planning/hooks/hooks.json",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "ruleIndex": 2
+        },
+        {
+          "ruleId": "plugin-audit/shell-exec",
+          "level": "note",
+          "message": {
+            "text": "--post-flush-command runs a shell command when the user presses O\nEvidence: app/revdiff/config.go:61; app/handoff/handoff.go:28"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F4",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/handoff/handoff.go",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "ruleIndex": 3
+        },
+        {
+          "ruleId": "plugin-audit/agent-permissions",
+          "level": "note",
+          "message": {
+            "text": "Claude skill pre-approves Bash, Edit and Write while active\nEvidence: .claude-plugin/skills/revdiff/SKILL.md:5"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F5",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".claude-plugin/skills/revdiff/SKILL.md",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "ruleIndex": 4
+        },
+        {
+          "ruleId": "plugin-audit/agent-config",
+          "level": "note",
+          "message": {
+            "text": "OpenCode setup.sh edits opencode.json and copies files into the OpenCode config folder\nEvidence: plugins/opencode/setup.sh:20-84"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F6",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "plugins/opencode/setup.sh",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 20
+                }
+              }
+            }
+          ],
+          "ruleIndex": 5
+        },
+        {
+          "ruleId": "plugin-audit/privacy",
+          "level": "note",
+          "message": {
+            "text": "Manual Codex /revdiff-plan can pick another session's last message\nEvidence: plugins/codex/skills/revdiff-plan/scripts/extract-last-message.sh:9,36"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F7",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "plugins/codex/skills/revdiff-plan/scripts/extract-last-message.sh",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 36
+                }
+              }
+            }
+          ],
+          "ruleIndex": 6
+        },
+        {
+          "ruleId": "plugin-audit/privacy",
+          "level": "note",
+          "message": {
+            "text": "Review history auto-saves reviewed diffs to ~/.config/revdiff/history/\nEvidence: README.md feature list (Review history); runtime: ~/.config/revdiff created"
+          },
+          "properties": {
+            "severity": "low",
+            "findingId": "F8",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "README.md",
+                  "uriBaseId": "SRCROOT"
+                }
+              }
+            }
+          ],
+          "ruleIndex": 6
+        },
+        {
+          "ruleId": "plugin-audit/static-triage",
+          "level": "note",
+          "message": {
+            "text": "High static hits are benign (test data, a guard comment, vendored x/sys tables)\nEvidence: app/revdiff/plugin_exit_code_test.go:2197; plugins/revdiff-planning/scripts/plan-review-hook.py:40-67; vendor/modules.txt"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F9",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "plugins/revdiff-planning/scripts/plan-review-hook.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 40
+                }
+              }
+            }
+          ],
+          "ruleIndex": 7
+        },
+        {
+          "ruleId": "plugin-audit/shell-exec",
+          "level": "note",
+          "message": {
+            "text": "Launchers quote every argument; no injection path found from file names, refs or plan text\nEvidence: plugins/revdiff-planning/scripts/launch-plan-review.sh:19-42"
+          },
+          "properties": {
+            "severity": "info",
+            "findingId": "F10",
+            "matchesStatedPurpose": true
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "plugins/revdiff-planning/scripts/launch-plan-review.sh",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "ruleIndex": 3
+        }
+      ],
+      "properties": {
+        "verdict": "USE WITH PRECAUTIONS",
+        "auditId": "revdiff-6685d2d",
+        "tool": "umputun/revdiff",
+        "commit": "6685d2da624bb720962a66e1104e8ccf77a24cfe",
+        "reviewed": "2026-12-03",
+        "schemaVersion": 1,
+        "report": "revdiff-6685d2d.md"
+      },
+      "versionControlProvenance": [
+        {
+          "repositoryUri": "https://github.com/umputun/revdiff",
+          "revisionId": "6685d2da624bb720962a66e1104e8ccf77a24cfe"
+        }
+      ]
+    }
+  ]
+}

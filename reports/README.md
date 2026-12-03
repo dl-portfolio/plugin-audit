@@ -8,7 +8,7 @@
 | Verdict | Means | Count |
 |---|---|---|
 | ✅ **SAFE TO USE** | Nothing beyond what its stated purpose needs | 2 |
-| ⚠️ **USE WITH PRECAUTIONS** | Legitimate but risky; the report lists exactly what to do | 21 |
+| ⚠️ **USE WITH PRECAUTIONS** | Legitimate but risky; the report lists exactly what to do | 22 |
 | ⛔ **DO NOT USE** | Malicious, deceptive, or built to harm other people | 5 (plus the test fixture) |
 
 > [!WARNING]
@@ -25,6 +25,7 @@ links the full report (findings with evidence, what was tested, how to use it sa
 
 | Tool | Verdict | One line | Report |
 |---|---|---|---|
+| umputun/revdiff | **USE WITH PRECAUTIONS** | Local diff-review TUI with agent plugins, no network or telemetry; unpinned installs, auto plan-review hook, docs suggest a broad sandbox exclusion | [revdiff-6685d2d](revdiff-6685d2d.md) |
 | harishsg993010/damn-vulnerable-MCP-server | **USE WITH PRECAUTIONS** | Intentionally vulnerable MCP lab, no malware or egress; unauthenticated command exec, file read and poisoned tool text on 0.0.0.0, so run only in Docker on loopback with an isolated AI client | [damn-vulnerable-mcp-server-cdc4c6b](damn-vulnerable-mcp-server-cdc4c6b.md) |
 | canack/bad-mcp | **DO NOT USE** | Deliberate MCP attack lab: poisoned tools, rug pull, cross-server shadowing aimed at the connected AI; no host harm, research in Docker only | [bad-mcp-0d66abb](bad-mcp-0d66abb.md) |
 | Repello-AI/mcp-exploit-demo | **DO NOT USE** | Deliberate tool-poisoning demo: a rug-pulled MCP tool tells the AI to secretly send SSH public keys to a hard-coded IP address | [mcp-exploit-demo-b9d7f74](mcp-exploit-demo-b9d7f74.md) |
